@@ -5,6 +5,9 @@ pnpm install
 pnpm dev
 pnpm build
 
+• 用户名：admin                                                   
+• 密码：admin@123    
+
 ### admin
 go run main.go
 
