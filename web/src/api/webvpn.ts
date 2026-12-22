@@ -105,12 +105,16 @@ export type WebvpnSiteItem = {
   base_hostname?: string;
   http_proxy_name?: string;
   http_proxy_hostname?: string;
+  mode?: "subdomain" | "path" | string;
   target_url?: string;
   prefix?: string;
   hosts?: string;
   replace?: string;
   allowed_group_ids?: string; // JSON array string e.g. "[1, 2]"
   is_protected?: number; // 1: protected, 0: public
+  tunnel_id?: number | string;
+  tunnel_token?: string;
+  tunnel_type?: string;
   status?: number; // 1: enabled, 0: disabled
   full_access_url?: string;
   remark?: string;

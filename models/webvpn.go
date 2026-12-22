@@ -2,6 +2,12 @@ package models
 
 import "time"
 
+const (
+	WebvpnModeSubdomain     = "subdomain"
+	WebvpnModePath          = "path"
+	DefaultWebvpnPathPrefix = "/----/"
+)
+
 type WebvpnBase struct {
 	Id          int64     `xorm:"pk autoincr 'id'" json:"id"`
 	Name        string    `xorm:"varchar(255) notnull 'name'" json:"name"`                                 // 服务名称，如 "校园主网关"
@@ -39,9 +45,10 @@ func (w *WebvpnBase) BeforeUpdate() {
 type WebvpnSite struct {
 	Id              int64     `xorm:"pk autoincr 'id'" json:"id"`
 	Name            string    `xorm:"varchar(255) notnull 'name'" json:"name"`                                 // 资源应用名称，如 "中国知网"
-	BaseId       int64     `xorm:"index 'base_id'" json:"base_id"`                                    // 关联的 WebVPN 服务 ID
+	BaseId          int64     `xorm:"index 'base_id'" json:"base_id"`                                          // 关联的 WebVPN 服务 ID
+	Mode            string    `xorm:"varchar(32) default 'subdomain' 'mode'" json:"mode"`                      // 代理模式: "subdomain" (子域名模式, 默认), "path" (目录模式)
 	TargetURL       string    `xorm:"varchar(512) notnull 'target_url'" json:"target_url"`                     // 目标真实地址，如 https://www.cnki.net
-	Prefix          string    `xorm:"varchar(128) notnull 'prefix'" json:"prefix"`                             // 子域名前缀，如 s-cnki 或 s-www-cnki-net-443
+	Prefix          string    `xorm:"varchar(128) notnull 'prefix'" json:"prefix"`                             // 子域名前缀或站点标识，如 s-cnki 或 path-s-www-baidu-com-443
 	Hosts           string    `xorm:"text 'hosts'" json:"hosts"`                                               // 关联地址/代理域名列表 (每行一个域名)
 	Replace         string    `xorm:"text 'replace'" json:"replace"`                                           // 扩展内容替换 JSON map, 如 {"知网": "XX"}
 	AllowedGroupIds string    `xorm:"varchar(255) default '[]' 'allowed_group_ids'" json:"allowed_group_ids"` // 允许访问的用户组 ID 列表 JSON 数组
@@ -57,6 +64,13 @@ type WebvpnSite struct {
 
 func (WebvpnSite) TableName() string {
 	return "webvpn_site"
+}
+
+func (w WebvpnSite) EffectiveMode() string {
+	if w.Mode == WebvpnModePath {
+		return WebvpnModePath
+	}
+	return WebvpnModeSubdomain
 }
 
 func (w *WebvpnSite) BeforeInsert() {

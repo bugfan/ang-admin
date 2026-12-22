@@ -52,6 +52,7 @@ function getDefaultFormInline() {
     id: undefined,
     name: "",
     base_id: domainList.value[0]?.Id || domainList.value[0]?.id || undefined,
+    mode: "subdomain",
     target_url: "",
     hosts: "",
     replaceList: [],
@@ -92,6 +93,7 @@ function getFormInlineFromRow(row: any) {
       row?.base_id ||
       domainList.value[0]?.Id ||
       domainList.value[0]?.id,
+    mode: row?.Mode || row?.mode || "subdomain",
     target_url: row?.TargetURL || row?.target_url || "",
     hosts: row?.Hosts || row?.hosts || "",
     replaceList: initialReplaceList,
@@ -146,6 +148,7 @@ async function handleSaveSubmit() {
         const payload = {
           name: formData.name,
           base_id: formData.base_id,
+          mode: formData.mode || "subdomain",
           target_url: formData.target_url,
           hosts: formData.hosts,
           replace: JSON.stringify(replaceMap),
@@ -232,6 +235,24 @@ async function handleSaveSubmit() {
               :key="s.Id || s.id"
               :label="`${s.Name || s.name} (${s.Hostname || s.hostname})`"
               :value="s.Id || s.id"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item :label="t('webvpn.proxyMode', '代理模式')" prop="mode">
+          <el-select
+            v-model="form.mode"
+            :placeholder="t('webvpn.modePlaceholder', '选择代理模式')"
+            clearable
+            class="w-full sm:w-40!"
+          >
+            <el-option
+              :label="t('webvpn.modeSubdomain', '子域名模式')"
+              value="subdomain"
+            />
+            <el-option
+              :label="t('webvpn.modePath', '目录模式')"
+              value="path"
             />
           </el-select>
         </el-form-item>

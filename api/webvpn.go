@@ -149,7 +149,8 @@ func (h *webvpnBaseHandler) List(c *gin.Context) {
 type webvpnSiteHandler struct {
 	Id              int64     `json:"id"`
 	Name            string    `json:"name"`
-	BaseId        int64     `json:"base_id"`
+	BaseId          int64     `json:"base_id"`
+	Mode            string    `json:"mode"`
 	TargetURL       string    `json:"target_url"`
 	Prefix          string    `json:"prefix"`
 	Hosts           string    `json:"hosts"`
@@ -201,7 +202,22 @@ func (h *webvpnSiteHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 			return false
 		}
 
-		// 标准 WebVPN 子域名前缀推导: s-<dashed-host>-<port> (http为 c-)
+		// 代理模式校验与默认值归一化
+		h.Mode = strings.ToLower(strings.TrimSpace(h.Mode))
+		if h.Mode == "" {
+			h.Mode = models.WebvpnModeSubdomain
+		}
+		if h.Mode != models.WebvpnModeSubdomain && h.Mode != models.WebvpnModePath {
+			g.AbortWithStatusJSON(http.StatusOK, gin.H{
+				"code":    1,
+				"message": "代理模式仅支持 subdomain（子域名模式）或 path（目录模式）",
+			})
+			return false
+		}
+
+		// 标准 WebVPN 站点标识推导:
+		//   subdomain 模式: s-<dashed-host>-<port> (http 为 c-)
+		//   path 模式:      path-s-<dashed-host>-<port> (避免与同目标子域名站点 key 冲突)
 		if h.TargetURL != "" {
 			u, err := url.Parse(h.TargetURL)
 			if err == nil {
@@ -219,7 +235,11 @@ func (h *webvpnSiteHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 					}
 				}
 				dashed := strings.ReplaceAll(strings.ReplaceAll(targetHost, "-", "--"), ".", "-")
-				h.Prefix = fmt.Sprintf("%s%s-%s", schemePrefix, dashed, targetPort)
+				if h.Mode == models.WebvpnModePath {
+					h.Prefix = fmt.Sprintf("path-%s%s-%s", schemePrefix, dashed, targetPort)
+				} else {
+					h.Prefix = fmt.Sprintf("%s%s-%s", schemePrefix, dashed, targetPort)
+				}
 			}
 		}
 
@@ -279,6 +299,13 @@ func (h *webvpnSiteHandler) List(c *gin.Context) {
 			session.Where("base_id = ?", sid)
 		}
 	}
+	if mode := strings.ToLower(strings.TrimSpace(c.Query("mode"))); mode != "" {
+		if mode == models.WebvpnModeSubdomain {
+			session.Where("(mode = ? OR mode = '' OR mode IS NULL)", models.WebvpnModeSubdomain)
+		} else if mode == models.WebvpnModePath {
+			session.Where("mode = ?", models.WebvpnModePath)
+		}
+	}
 
 	err := session.Desc("id").Find(&list)
 	if err != nil {
@@ -306,6 +333,7 @@ func (h *webvpnSiteHandler) List(c *gin.Context) {
 
 	resList := make([]WebvpnSiteItemVO, len(list))
 	for i, item := range list {
+		item.Mode = item.EffectiveMode()
 		vo := WebvpnSiteItemVO{WebvpnSite: item}
 
 		// 优先从 WebvpnBase 关联
@@ -314,15 +342,20 @@ func (h *webvpnSiteHandler) List(c *gin.Context) {
 			vo.BaseHostname = dom.Hostname
 
 			rootDomain := strings.TrimPrefix(dom.Hostname, "*.")
+			isTLS := dom.TLS || dom.H2
 			scheme := "http://"
-			if dom.TLS || dom.H2 {
+			if isTLS {
 				scheme = "https://"
 			}
 			portSuffix := ""
-			if dom.Port != "80" && dom.Port != "443" && dom.Port != "" {
+			if dom.Port != "" && ((isTLS && dom.Port != "443") || (!isTLS && dom.Port != "80")) {
 				portSuffix = ":" + dom.Port
 			}
-			vo.FullAccessURL = fmt.Sprintf("%s%s.%s%s", scheme, item.Prefix, rootDomain, portSuffix)
+			if item.Mode == models.WebvpnModePath {
+				vo.FullAccessURL = fmt.Sprintf("%s%s%s%s%s", scheme, rootDomain, portSuffix, models.DefaultWebvpnPathPrefix, item.TargetURL)
+			} else {
+				vo.FullAccessURL = fmt.Sprintf("%s%s.%s%s", scheme, item.Prefix, rootDomain, portSuffix)
+			}
 		}
 		resList[i] = vo
 	}

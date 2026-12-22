@@ -41,6 +41,9 @@ const newFormInline = ref(props.formInline);
 if (!newFormInline.value.replaceList) {
   newFormInline.value.replaceList = [];
 }
+if (!newFormInline.value.mode) {
+  newFormInline.value.mode = "subdomain";
+}
 
 watch(
   () => props.formInline,
@@ -48,6 +51,9 @@ watch(
     newFormInline.value = val;
     if (!newFormInline.value.replaceList) {
       newFormInline.value.replaceList = [];
+    }
+    if (!newFormInline.value.mode) {
+      newFormInline.value.mode = "subdomain";
     }
     syncSelectedTunnelNodeKey();
   },
@@ -320,9 +326,12 @@ const selectedDomain = computed(() => {
 });
 
 // Auto-derive WebVPN Prefix and Full Access Address in real-time
+const PATH_MODE_PREFIX = "/----/";
+
 const derivedInfo = computed(() => {
   const target = (newFormInline.value.target_url || "").trim();
   const domain = selectedDomain.value;
+  const mode = newFormInline.value.mode || "subdomain";
   if (!target) {
     return { prefix: "", fullUrl: "" };
   }
@@ -340,7 +349,8 @@ const derivedInfo = computed(() => {
     // Escape any '-' to '--', then replace '.' with '-'
     const escaped = targetHost.replace(/-/g, "--");
     const dashed = escaped.replace(/\./g, "-");
-    const prefix = `${schemePrefix}${dashed}-${targetPort}`;
+    const basePrefix = `${schemePrefix}${dashed}-${targetPort}`;
+    const prefix = mode === "path" ? `path-${basePrefix}` : basePrefix;
 
     if (!domain) {
       return { prefix, fullUrl: "" };
@@ -352,13 +362,23 @@ const derivedInfo = computed(() => {
       return { prefix, fullUrl: "" };
     }
 
-    const isTLS = domain.TLS ?? domain.tls ?? domain.H2 ?? domain.h2 ?? true;
+    const tlsVal = domain.TLS ?? domain.tls;
+    const h2Val = domain.H2 ?? domain.h2;
+    const isTLS =
+      tlsVal !== undefined || h2Val !== undefined
+        ? Boolean(tlsVal || h2Val)
+        : true;
     const scheme = isTLS ? "https://" : "http://";
-    const port = domain.Port || domain.port || "443";
+    const port = String(domain.Port || domain.port || "443");
     const portSuffix =
-      port !== "80" && port !== "443" && port !== "" ? `:${port}` : "";
+      port !== "" && ((isTLS && port !== "443") || (!isTLS && port !== "80"))
+        ? `:${port}`
+        : "";
 
-    const fullUrl = `${scheme}${prefix}.${rootDomain}${portSuffix}`;
+    const fullUrl =
+      mode === "path"
+        ? `${scheme}${rootDomain}${portSuffix}${PATH_MODE_PREFIX}${target}`
+        : `${scheme}${basePrefix}.${rootDomain}${portSuffix}`;
     return { prefix, fullUrl };
   } catch (e) {
     return { prefix: "", fullUrl: "" };
@@ -437,6 +457,39 @@ const derivedInfo = computed(() => {
                 </div>
               </el-option>
             </el-select>
+          </el-form-item>
+        </re-col>
+
+        <!-- 2.5 代理模式 -->
+        <re-col :value="24">
+          <el-form-item
+            :label="t('webvpn.proxyMode', '代理模式')"
+            prop="mode"
+            :for="''"
+          >
+            <div class="flex flex-col items-start w-full">
+              <el-radio-group v-model="newFormInline.mode">
+                <el-radio-button value="subdomain">
+                  {{ t("webvpn.modeSubdomain", "子域名模式") }}
+                </el-radio-button>
+                <el-radio-button value="path">
+                  {{ t("webvpn.modePath", "目录模式") }}
+                </el-radio-button>
+              </el-radio-group>
+              <p class="text-xs/relaxed text-gray-400 mt-2">
+                {{
+                  newFormInline.mode === "path"
+                    ? t(
+                        "webvpn.modePathDesc",
+                        "通过基座根域名路径前缀代理目标地址（如 https://example.com/----/https://www.baidu.com）。"
+                      )
+                    : t(
+                        "webvpn.modeSubdomainDesc",
+                        "将目标协议、域名及端口编码到子域名中（如 https://s-www-baidu-com-443.example.com）。"
+                      )
+                }}
+              </p>
+            </div>
           </el-form-item>
         </re-col>
 
@@ -704,10 +757,15 @@ const derivedInfo = computed(() => {
         />
         <p class="text-xs/relaxed text-gray-400 mt-2">
           {{
-            t(
-              "webvpn.hostsHint",
-              "每行一个域名。主目标域名之外如果该系统还引用了其他域名或静态资源域名，可填写在此处。规则：含 * 的行自动归入 wildcard 通配映射，其余行自动归入 host 映射，引擎自动计算 WebVPN 子域名动态替换。"
-            )
+            newFormInline.mode === "path"
+              ? t(
+                  "webvpn.hostsHintPath",
+                  "每行一个域名。目录模式下用于声明该站点允许关联代理的其他域名或静态资源域名（含 * 支持通配匹配）。"
+                )
+              : t(
+                  "webvpn.hostsHint",
+                  "每行一个域名。主目标域名之外如果该系统还引用了其他域名或静态资源域名，可填写在此处。规则：含 * 的行自动归入 wildcard 通配映射，其余行自动归入 host 映射，引擎自动计算 WebVPN 子域名动态替换。"
+                )
           }}
         </p>
       </el-form-item>

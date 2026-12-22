@@ -466,11 +466,17 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 		_ = engine.Where("base_id = ?", dom.Id).Find(&vpnSites)
 
 		vpnActionSites := make(map[string]interface{})
+		hasPathSites := false
 		for _, vs := range vpnSites {
 			u, err := url.Parse(vs.TargetURL)
 			if err != nil {
 				continue
 			}
+			siteMode := vs.EffectiveMode()
+			if siteMode == models.WebvpnModePath {
+				hasPathSites = true
+			}
+
 			targetHost := u.Hostname()
 			targetPort := u.Port()
 			schemePrefix := "s-"
@@ -488,59 +494,78 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 			hostMap := make(map[string]string)
 			wildcardMap := make(map[string]string)
 
-			// 1. Primary target host
-			dashedTarget := strings.ReplaceAll(strings.ReplaceAll(targetHost, "-", "--"), ".", "-")
-			mainVpnHost := fmt.Sprintf("%s%s-%s.%s", schemePrefix, dashedTarget, targetPort, rootDomain)
-			hostMap[u.Host] = mainVpnHost
-			if u.Port() != "" {
-				hostMap[targetHost] = mainVpnHost
-			}
-
-			// 2. Related domain names from vs.Hosts
-			for _, line := range strings.Split(vs.Hosts, "\n") {
-				domain := strings.TrimSpace(line)
-				if domain == "" {
-					continue
+			if siteMode == models.WebvpnModePath {
+				// 目录模式：记录主目标 Host 与关联允许代理的域名/通配符（不生成子域映射）
+				hostMap[u.Host] = ""
+				if u.Port() != "" {
+					hostMap[targetHost] = ""
 				}
-				if strings.Contains(domain, "*") {
-					wildcardMap[domain] = ""
-				} else {
-					lineSchemePrefix := schemePrefix
-					lineTargetPort := targetPort
-					cleanHostname := domain
-
-					if strings.Contains(domain, "://") {
-						if u2, err := url.Parse(domain); err == nil && u2.Host != "" {
-							// domain 已经被 webvpn.go 强力清洗过，这里不再画蛇添足重建字符串
-							cleanHostname = u2.Hostname()
-							if u2.Scheme == "http" {
-								lineSchemePrefix = "c-"
-								if u2.Port() != "" {
-									lineTargetPort = u2.Port()
-								} else {
-									lineTargetPort = "80"
-								}
-							} else {
-								lineSchemePrefix = "s-"
-								if u2.Port() != "" {
-									lineTargetPort = u2.Port()
-								} else {
-									lineTargetPort = "443"
-								}
-							}
-						}
-					} else {
-						if strings.Contains(domain, ":") {
-							if h, p, err := net.SplitHostPort(domain); err == nil {
-								cleanHostname = h
-								lineTargetPort = p
-							}
-						}
+				for _, line := range strings.Split(vs.Hosts, "\n") {
+					domain := strings.TrimSpace(line)
+					if domain == "" {
+						continue
 					}
+					if strings.Contains(domain, "*") {
+						wildcardMap[domain] = ""
+					} else {
+						hostMap[domain] = ""
+					}
+				}
+			} else {
+				// 子域名模式：1. Primary target host
+				dashedTarget := strings.ReplaceAll(strings.ReplaceAll(targetHost, "-", "--"), ".", "-")
+				mainVpnHost := fmt.Sprintf("%s%s-%s.%s", schemePrefix, dashedTarget, targetPort, rootDomain)
+				hostMap[u.Host] = mainVpnHost
+				if u.Port() != "" {
+					hostMap[targetHost] = mainVpnHost
+				}
 
-					dashed := strings.ReplaceAll(strings.ReplaceAll(cleanHostname, "-", "--"), ".", "-")
-					relVpnHost := fmt.Sprintf("%s%s-%s.%s", lineSchemePrefix, dashed, lineTargetPort, rootDomain)
-					hostMap[domain] = relVpnHost
+				// 2. Related domain names from vs.Hosts
+				for _, line := range strings.Split(vs.Hosts, "\n") {
+					domain := strings.TrimSpace(line)
+					if domain == "" {
+						continue
+					}
+					if strings.Contains(domain, "*") {
+						wildcardMap[domain] = ""
+					} else {
+						lineSchemePrefix := schemePrefix
+						lineTargetPort := targetPort
+						cleanHostname := domain
+
+						if strings.Contains(domain, "://") {
+							if u2, err := url.Parse(domain); err == nil && u2.Host != "" {
+								// domain 已经被 webvpn.go 强力清洗过，这里不再画蛇添足重建字符串
+								cleanHostname = u2.Hostname()
+								if u2.Scheme == "http" {
+									lineSchemePrefix = "c-"
+									if u2.Port() != "" {
+										lineTargetPort = u2.Port()
+									} else {
+										lineTargetPort = "80"
+									}
+								} else {
+									lineSchemePrefix = "s-"
+									if u2.Port() != "" {
+										lineTargetPort = u2.Port()
+									} else {
+										lineTargetPort = "443"
+									}
+								}
+							}
+						} else {
+							if strings.Contains(domain, ":") {
+								if h, p, err := net.SplitHostPort(domain); err == nil {
+									cleanHostname = h
+									lineTargetPort = p
+								}
+							}
+						}
+
+						dashed := strings.ReplaceAll(strings.ReplaceAll(cleanHostname, "-", "--"), ".", "-")
+						relVpnHost := fmt.Sprintf("%s%s-%s.%s", lineSchemePrefix, dashed, lineTargetPort, rootDomain)
+						hostMap[domain] = relVpnHost
+					}
 				}
 			}
 
@@ -568,7 +593,17 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 				}
 			}
 
-			vpnActionSites[vs.Prefix] = map[string]interface{}{
+			siteKey := vs.Prefix
+			if siteMode == models.WebvpnModePath && !strings.HasPrefix(siteKey, "path-") {
+				siteKey = "path-" + siteKey
+			}
+			if _, exists := vpnActionSites[siteKey]; exists || siteKey == "" {
+				siteKey = fmt.Sprintf("%s_%d", siteKey, vs.Id)
+			}
+
+			vpnActionSites[siteKey] = map[string]interface{}{
+				"mode":              siteMode,
+				"target_url":        vs.TargetURL,
 				"name":              vs.Name,
 				"protected":         isProt,
 				"allowed_group_ids": groupIds,
@@ -615,6 +650,8 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 						"TokenName":    tokenName,
 						"CookieDomain": "." + rootDomain,
 						"Fallback":     fallbackPolicy,
+						"RootDomain":   rootDomain,
+						"PathPrefix":   models.DefaultWebvpnPathPrefix,
 					},
 				},
 			}
@@ -663,6 +700,23 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 			ruleConfigs = append(ruleConfigs, buildSubdomainWebvpnAction(dom.AuthId))
 		}
 
+		defaultDummyBackend := entity.HTTPBackend{
+			Location: []entity.HTTPLocation{
+				{
+					Path: "/",
+					Upstream: entity.LocationUpstream{
+						Type: "proxy_pass",
+						Data: map[string]interface{}{
+							"Method": "round_robin",
+							"Servers": []map[string]interface{}{
+								{"Target": "http://127.0.0.1:80", "Weight": 1},
+							},
+						},
+					},
+				},
+			},
+		}
+
 		httpMap[domKeyStr] = entity.HTTPConfig{
 			Front: entity.HTTPFront{
 				Port:         dom.Port,
@@ -676,23 +730,30 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 			Feature: entity.HTTPFeature{
 				Compress: false,
 			},
-			Rule: ruleConfigs,
-			Backend: entity.HTTPBackend{
-				Location: []entity.HTTPLocation{
-					{
-						Path: "/",
-						Upstream: entity.LocationUpstream{
-							Type: "proxy_pass",
-							Data: map[string]interface{}{
-								"Method": "round_robin",
-								"Servers": []map[string]interface{}{
-									{"Target": "http://127.0.0.1:80", "Weight": 1},
-								},
-							},
-						},
-					},
+			Rule:    ruleConfigs,
+			Backend: defaultDummyBackend,
+		}
+
+		// 若该基座下存在目录模式（path）站点，额外为去掉 *. 后的根域名下发精确路由，
+		// 使 http(s)://<rootDomain>[:port]/----/<targetURL> 能够命中同一个 WebVPN Action
+		if hasPathSites && rootDomain != "" && rootDomain != dom.Hostname {
+			rootKeyStr := "webvpn_root_" + strconv.FormatInt(dom.Id, 10)
+			httpMap[rootKeyStr] = entity.HTTPConfig{
+				Front: entity.HTTPFront{
+					Port:         dom.Port,
+					Hostname:     rootDomain,
+					HTTP:         true,
+					TLS:          dom.TLS,
+					H2:           dom.H2,
+					Certificate:  dom.Certificate,
+					ProxyHeaders: []string{},
 				},
-			},
+				Feature: entity.HTTPFeature{
+					Compress: false,
+				},
+				Rule:    ruleConfigs,
+				Backend: defaultDummyBackend,
+			}
 		}
 	}
 

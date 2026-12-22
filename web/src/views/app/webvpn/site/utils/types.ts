@@ -7,6 +7,7 @@ export interface FormItemProps {
   id?: number;
   name: string;
   base_id?: number;
+  mode: "subdomain" | "path";
   target_url: string;
   prefix: string;
   hosts: string;
@@ -15,6 +16,9 @@ export interface FormItemProps {
   is_protected: number;
   group_ids: number[];
   status: number;
+  tunnel_id?: number | string;
+  tunnel_token?: string;
+  tunnel_type?: string;
   remark: string;
 }
 

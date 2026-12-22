@@ -15,7 +15,8 @@ import { getUserGroupList, type UserGroupItem } from "@/api/user-group";
 export function useWebvpnSite(t: Function, tableRef: any) {
   const form = reactive({
     name: "",
-    base_id: ""
+    base_id: "",
+    mode: ""
   });
   const dataList = ref<WebvpnSiteItem[]>([]);
   const groupList = ref<UserGroupItem[]>([]);
@@ -72,6 +73,30 @@ export function useWebvpnSite(t: Function, tableRef: any) {
           <span class="font-semibold text-sm text-(--el-text-color-primary)">
             {row.Name || row.name}
           </span>
+        );
+      }
+    },
+    {
+      label: t("webvpn.proxyMode", "代理模式"),
+      align: "center",
+      prop: "Mode",
+      width: 115,
+      headerRenderer: () => (
+        <span class="whitespace-nowrap">
+          {t("webvpn.proxyMode", "代理模式")}
+        </span>
+      ),
+      cellRenderer: scope => {
+        const row = scope.row;
+        const mode = row.Mode || row.mode || "subdomain";
+        return mode === "path" ? (
+          <el-tag size="small" type="success" effect="light">
+            {t("webvpn.modePath", "目录模式")}
+          </el-tag>
+        ) : (
+          <el-tag size="small" type="primary" effect="light">
+            {t("webvpn.modeSubdomain", "子域名模式")}
+          </el-tag>
         );
       }
     },
@@ -272,7 +297,8 @@ export function useWebvpnSite(t: Function, tableRef: any) {
     try {
       const res = await getWebvpnList({
         name: form.name,
-        base_id: form.base_id
+        base_id: form.base_id,
+        mode: form.mode
       });
       dataList.value = res.data.list;
       pagination.total = res.data.total;
