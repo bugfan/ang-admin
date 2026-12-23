@@ -37,6 +37,7 @@ const {
   selectedNum,
   pagination,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   handleDelete,
@@ -142,8 +143,8 @@ async function handleSaveSubmit() {
             :placeholder="t('tunnel.searchNamePlaceholder')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
-            @clear="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -153,7 +154,7 @@ async function handleSaveSubmit() {
             :placeholder="t('tunnel.searchTypePlaceholder', '请选择类型')"
             clearable
             class="w-full sm:w-45!"
-            @change="onSearch"
+            @change="handleSearch"
           >
             <el-option :label="t('tunnel.allTypes')" value="" />
             <el-option label="TLS" value="TLS" />
@@ -166,7 +167,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon('ri:search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("tunnel.search") }}
           </el-button>

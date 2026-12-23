@@ -1,22 +1,11 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 /** 获取Tunnel列表 (RESTful GET /api/tunnel) */
-export const getTunnelList = async (params?: object) => {
+export const getTunnelList = async (params?: Record<string, any>) => {
   const res = await http.request<any>("get", "/api/tunnel", { params });
-  if (Array.isArray(res)) {
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list: res,
-        total: res.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
-  }
-  return res;
+  return normalizePaginatedResponse(res, params);
 };
 
 /** 新增Tunnel (RESTful POST /api/tunnel) */

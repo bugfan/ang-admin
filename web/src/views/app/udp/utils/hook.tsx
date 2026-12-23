@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { message } from "@/utils/message";
 import type { PaginationProps } from "@pureadmin/table";
-import { deviceDetection } from "@pureadmin/utils";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import {
   getUdpList,
   createUdp,
@@ -21,16 +21,11 @@ export function useUdpProxy(t: any, tableRef: Ref) {
   const dataList = ref([]);
   const loading = ref(true);
   const selectedNum = ref(0);
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true,
-    size: deviceDetection() ? "small" : "default",
-    layout: deviceDetection()
-      ? "prev, pager, next"
-      : "total, sizes, prev, pager, next, jumper"
-  });
+  let latestRequestId = 0;
+  const PAGE_SIZE_KEY = "udp-proxy";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   const tunnelMap = ref<Record<string, any>>({});
 
@@ -275,19 +270,36 @@ export function useUdpProxy(t: any, tableRef: Ref) {
   ]);
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
     try {
-      const { data } = await getUdpList({
+      const { code, data } = await getUdpList({
         name: form.name,
-        port: form.port
+        port: form.port,
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
       });
-      dataList.value = data?.list || [];
-      pagination.total = data?.total || dataList.value.length;
+      if (reqId !== latestRequestId) return;
+      if (code === 0 && data) {
+        dataList.value = data.list || [];
+        pagination.total = data.total ?? dataList.value.length;
+        pagination.pageSize = data.pageSize || pagination.pageSize;
+        pagination.currentPage = data.currentPage || pagination.currentPage;
+      }
     } catch (e: any) {
-      message(e.message || "获取 UDP 列表失败", { type: "error" });
+      if (reqId === latestRequestId) {
+        message(e.message || "获取 UDP 列表失败", { type: "error" });
+      }
     } finally {
-      loading.value = false;
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   const resetForm = (formEl: any) => {
@@ -295,6 +307,7 @@ export function useUdpProxy(t: any, tableRef: Ref) {
     formEl.resetFields();
     form.name = "";
     form.port = "";
+    pagination.currentPage = 1;
     onSearch();
   };
 
@@ -345,17 +358,19 @@ export function useUdpProxy(t: any, tableRef: Ref) {
 
   function handleSizeChange(val: number) {
     pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
     pagination.currentPage = 1;
     onSearch();
   }
 
   function handleCurrentChange(val: number) {
     pagination.currentPage = val;
+    onSearch();
   }
 
   async function fetchTunnelNames() {
     try {
-      const clientRes = await getTunnelClientList();
+      const clientRes: any = await getTunnelClientList();
       let cList: any[] = [];
       if (Array.isArray(clientRes?.data?.list)) cList = clientRes.data.list;
       else if (Array.isArray(clientRes?.data)) cList = clientRes.data;
@@ -405,6 +420,7 @@ export function useUdpProxy(t: any, tableRef: Ref) {
     selectedNum,
     pagination,
     onSearch,
+    handleSearch,
     resetForm,
     onbatchDel,
     handleDelete,

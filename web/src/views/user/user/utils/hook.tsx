@@ -1,6 +1,7 @@
 import { reactive, ref, onMounted } from "vue";
 import type { PaginationProps } from "@pureadmin/table";
 import { message } from "@/utils/message";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import { getUserList, deleteUser, updateUser, type UserItem } from "@/api/user";
 import { getUserGroupList, type UserGroupItem } from "@/api/user-group";
 
@@ -14,13 +15,12 @@ export function useUser(t: Function, tableRef: any) {
   const groupList = ref<UserGroupItem[]>([]);
   const groupMap = ref<Record<number, string>>({});
   const loading = ref(true);
+  let latestRequestId = 0;
 
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true
-  });
+  const PAGE_SIZE_KEY = "user";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   async function fetchGroups() {
     try {
@@ -196,20 +196,47 @@ export function useUser(t: Function, tableRef: any) {
   ];
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
     try {
-      const { data } = await getUserList({
+      const { code, data } = await getUserList({
         query: form.query,
         source_type: form.source_type,
-        status: form.status
+        status: form.status,
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
       });
-      dataList.value = data.list;
-      pagination.total = data.total;
+      if (reqId !== latestRequestId) return;
+      if (code === 0 && data) {
+        dataList.value = data.list || [];
+        pagination.total = data.total ?? dataList.value.length;
+        pagination.pageSize = data.pageSize || pagination.pageSize;
+        pagination.currentPage = data.currentPage || pagination.currentPage;
+      }
     } catch (e) {
       // ignore
     } finally {
-      loading.value = false;
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
+  }
+
+  function handleSizeChange(val: number) {
+    pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
+    onSearch();
+  }
+
+  function handleCurrentChange(val: number) {
+    pagination.currentPage = val;
+    onSearch();
   }
 
   function resetForm(formEl: any) {
@@ -218,6 +245,7 @@ export function useUser(t: Function, tableRef: any) {
     form.query = "";
     form.source_type = "";
     form.status = "";
+    pagination.currentPage = 1;
     onSearch();
   }
 
@@ -252,6 +280,9 @@ export function useUser(t: Function, tableRef: any) {
     groupMap,
     pagination,
     onSearch,
+    handleSearch,
+    handleSizeChange,
+    handleCurrentChange,
     resetForm,
     handleDelete
   };

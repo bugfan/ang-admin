@@ -1,11 +1,12 @@
 import { http } from "@/utils/http";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export interface AuthItem {
   id?: number;
   name?: string;
   auth_method_ids?: string;
-    portal_url?: string;
-    remark?: string;
+  portal_url?: string;
+  remark?: string;
   created_at?: string;
 }
 
@@ -15,32 +16,15 @@ export type AuthResult = {
   data: {
     list: Array<AuthItem>;
     total: number;
+    pageSize: number;
+    currentPage: number;
   };
 };
 
-export const getAuthList = async (params?: object) => {
+export const getAuthList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/auth", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: {
-          list: res,
-          total: res.length,
-          pageSize: 10,
-          currentPage: 1
-        }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return {
-      code: 0,
-      message: "success",
-      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
-    };
+    return normalizePaginatedResponse<AuthItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

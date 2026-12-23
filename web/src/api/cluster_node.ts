@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type ClusterNodeItem = {
   id?: number;
@@ -14,25 +15,15 @@ export type ClusterNodeItem = {
 };
 
 /** 获取节点列表 (GET /api/cluster-node) */
-export const getClusterNodeList = async (params?: object) => {
+export const getClusterNodeList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/cluster-node", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: { list: res, total: res.length }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return { code: 0, message: "success", data: { list: [], total: 0 } };
+    return normalizePaginatedResponse<ClusterNodeItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,
       message: formatApiError(err, "cluster", "获取节点列表失败"),
-      data: { list: [], total: 0 }
+      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
     };
   }
 };

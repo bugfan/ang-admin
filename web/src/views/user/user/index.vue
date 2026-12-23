@@ -43,6 +43,9 @@ const {
   dataList,
   pagination,
   onSearch,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
   resetForm,
   handleDelete
 } = useUser(t, tableRef);
@@ -219,7 +222,8 @@ async function handleSaveSubmit() {
             :placeholder="t('identity.searchUserPlaceholder', '搜索用户名/姓名/手机')"
             clearable
             class="w-50!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item :label="t('identity.status', '状态')" prop="status">
@@ -228,14 +232,14 @@ async function handleSaveSubmit() {
             clearable
             :placeholder="t('identity.allStatus', '全部状态')"
             class="w-32.5!"
-            @change="onSearch"
+            @change="handleSearch"
           >
             <el-option :label="t('identity.statusActive', '启用')" value="1" />
             <el-option :label="t('identity.statusDisabled', '禁用')" value="0" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="onSearch">
+          <el-button type="primary" @click="handleSearch">
             {{ t("common.search", "搜索") }}
           </el-button>
           <el-button @click="resetForm(searchFormRef)">
@@ -276,8 +280,8 @@ async function handleSaveSubmit() {
               color: 'var(--el-text-color-primary)',
               fontWeight: 'bold'
             }"
-            @page-size-change="onSearch"
-            @page-current-change="onSearch"
+            @page-size-change="handleSizeChange"
+            @page-current-change="handleCurrentChange"
           >
             <template #operation="{ row }">
               <el-button

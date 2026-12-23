@@ -108,18 +108,15 @@ func (s *sniHandler) After(g *gin.Context, x *xorm.Engine, args ...interface{}) 
 
 func (s *sniHandler) List(c *gin.Context) {
 	var list []models.SniProxy
-	session := models.GetEngine().NewSession()
-	defer session.Close()
+	p, total, err := QueryPaginated(c, new(models.SniProxy), &list, func(session *xorm.Session) {
+		if name := c.Query("name"); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
 
-	if name := c.Query("name"); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
-
-	if sni := c.Query("sni"); sni != "" {
-		session.Where("sni LIKE ? OR extra_sni LIKE ?", "%"+sni+"%", "%"+sni+"%")
-	}
-
-	err := session.Desc("id").Find(&list)
+		if sni := c.Query("sni"); sni != "" {
+			session.Where("(sni LIKE ? OR extra_sni LIKE ?)", "%"+sni+"%", "%"+sni+"%")
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询 SNI 代理列表失败: " + err.Error()})
 		return
@@ -143,6 +140,11 @@ func (s *sniHandler) List(c *gin.Context) {
 			CreatedAt:   item.CreatedAt,
 			UpdatedAt:   item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, resList)

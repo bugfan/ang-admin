@@ -102,26 +102,23 @@ func (c *certHandler) After(g *gin.Context, x *xorm.Engine, args ...interface{})
 
 func (c *certHandler) List(ctx *gin.Context) {
 	var certs []models.Certificate
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if certId := ctx.Query("cert_id"); certId != "" {
-		session.Where("cert_id LIKE ?", "%"+certId+"%")
-	}
-	if certType := ctx.Query("type"); certType != "" {
-		session.Where("type = ?", certType)
-	}
-	if cn := ctx.Query("subject_cn"); cn != "" {
-		session.Where("subject_cn LIKE ?", "%"+cn+"%")
-	}
-	if sans := ctx.Query("sans"); sans != "" {
-		session.Where("sans LIKE ?", "%"+sans+"%")
-	}
-	if source := ctx.Query("source"); source != "" {
-		session.Where("source = ?", source)
-	}
-
-	err := session.Desc("id").Find(&certs)
+	p, total, err := QueryPaginated(ctx, new(models.Certificate), &certs, func(session *xorm.Session) {
+		if certId := ctx.Query("cert_id"); certId != "" {
+			session.Where("cert_id LIKE ?", "%"+certId+"%")
+		}
+		if certType := ctx.Query("type"); certType != "" {
+			session.Where("type = ?", certType)
+		}
+		if cn := ctx.Query("subject_cn"); cn != "" {
+			session.Where("subject_cn LIKE ?", "%"+cn+"%")
+		}
+		if sans := ctx.Query("sans"); sans != "" {
+			session.Where("sans LIKE ?", "%"+sans+"%")
+		}
+		if source := ctx.Query("source"); source != "" {
+			session.Where("source = ?", source)
+		}
+	})
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询证书列表失败: " + err.Error()})
 		return
@@ -154,6 +151,11 @@ func (c *certHandler) List(ctx *gin.Context) {
 			CreatedAt:        item.CreatedAt,
 			UpdatedAt:        item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		ctx.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	ctx.JSON(http.StatusOK, resList)

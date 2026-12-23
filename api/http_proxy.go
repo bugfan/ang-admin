@@ -104,15 +104,12 @@ func (h *httpProxyHandler) After(g *gin.Context, x *xorm.Engine, args ...interfa
 
 func (h *httpProxyHandler) List(c *gin.Context) {
 	var list []models.HttpProxy
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if keyword := c.Query("keyword"); keyword != "" {
-		pattern := "%" + keyword + "%"
-		session.Where("name LIKE ? OR hostname LIKE ? OR port LIKE ? OR remark LIKE ?", pattern, pattern, pattern, pattern)
-	}
-
-	err := session.Desc("id").Find(&list)
+	p, total, err := QueryPaginated(c, new(models.HttpProxy), &list, func(session *xorm.Session) {
+		if keyword := c.Query("keyword"); keyword != "" {
+			pattern := "%" + keyword + "%"
+			session.Where("(name LIKE ? OR hostname LIKE ? OR port LIKE ? OR remark LIKE ?)", pattern, pattern, pattern, pattern)
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询 HTTP 代理列表失败: " + err.Error()})
 		return
@@ -144,6 +141,11 @@ func (h *httpProxyHandler) List(c *gin.Context) {
 			CreatedAt:    item.CreatedAt,
 			UpdatedAt:    item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, resList)

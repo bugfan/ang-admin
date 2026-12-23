@@ -67,3 +67,27 @@ func (h *authHandler) After(g *gin.Context, x *xorm.Engine, args ...interface{})
 		service.SyncHTTPToCluster()
 	}
 }
+
+func (h *authHandler) List(c *gin.Context) {
+	var list []models.Auth
+	p, total, err := QueryPaginated(c, new(models.Auth), &list, func(session *xorm.Session) {
+		if name := strings.TrimSpace(c.Query("name")); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询认证配置列表失败: " + err.Error()})
+		return
+	}
+
+	if list == nil {
+		list = make([]models.Auth, 0)
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(list, total, p))
+		return
+	}
+
+	c.JSON(http.StatusOK, list)
+}

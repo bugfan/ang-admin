@@ -39,6 +39,9 @@ const {
   dataList,
   pagination,
   onSearch,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
   resetForm,
   handleDelete
 } = useWebvpnBase(t, tableRef);
@@ -188,7 +191,8 @@ async function handleSaveSubmit() {
             :placeholder="t('webvpnBase.namePlaceholder', '请输入名称')"
             clearable
             class="w-full sm:w-50!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -201,7 +205,8 @@ async function handleSaveSubmit() {
             :placeholder="t('webvpnBase.hostnamePlaceholder', '请输入泛域名')"
             clearable
             class="w-full sm:w-50!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -210,7 +215,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon(Search)"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("buttons.pureSearch", "搜索") }}
           </el-button>
@@ -255,8 +260,8 @@ async function handleSaveSubmit() {
               color: 'var(--el-text-color-primary)',
               fontWeight: 'bold'
             }"
-            @page-size-change="onSearch"
-            @page-current-change="onSearch"
+            @page-size-change="handleSizeChange"
+            @page-current-change="handleCurrentChange"
           >
             <template #operation="{ row }">
               <div class="flex-c space-x-2 whitespace-nowrap">

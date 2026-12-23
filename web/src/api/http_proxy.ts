@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type HttpProxyItem = {
   id?: number;
@@ -37,29 +38,10 @@ export type HttpProxyResult = {
 };
 
 /** 获取 HTTP Proxy 列表 (GET /api/http-proxy) */
-export const getHttpProxyList = async (params?: object) => {
+export const getHttpProxyList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/http-proxy", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: {
-          list: res,
-          total: res.length,
-          pageSize: 10,
-          currentPage: 1
-        }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return {
-      code: 0,
-      message: "success",
-      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
-    };
+    return normalizePaginatedResponse<HttpProxyItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

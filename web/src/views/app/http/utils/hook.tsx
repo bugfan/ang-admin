@@ -4,6 +4,7 @@ import { message } from "@/utils/message";
 import { addDialog } from "@/components/ReDialog";
 import type { PaginationProps } from "@pureadmin/table";
 import { deviceDetection } from "@pureadmin/utils";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import {
   getHttpProxyList,
   createHttpProxy,
@@ -22,16 +23,11 @@ export function useHttpProxy(t: any, tableRef: Ref) {
   const dataList = ref([]);
   const loading = ref(true);
   const selectedNum = ref(0);
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true,
-    size: deviceDetection() ? "small" : "default",
-    layout: deviceDetection()
-      ? "prev, pager, next"
-      : "total, sizes, prev, pager, next, jumper"
-  });
+  let latestRequestId = 0;
+  const PAGE_SIZE_KEY = "http-proxy";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   const tunnelMap = ref<Record<string, any>>({});
 
@@ -464,10 +460,14 @@ export function useHttpProxy(t: any, tableRef: Ref) {
 
   function handleSizeChange(val: number) {
     pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   function handleCurrentChange(val: number) {
     pagination.currentPage = val;
+    onSearch();
   }
 
   function handleSelectionChange(val: any[]) {
@@ -501,24 +501,39 @@ export function useHttpProxy(t: any, tableRef: Ref) {
   }
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
-    const searchParams = toRaw(form);
-    const res = await getHttpProxyList(searchParams);
+    try {
+      const searchParams = {
+        ...toRaw(form),
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
+      };
+      const res = await getHttpProxyList(searchParams);
+      if (reqId !== latestRequestId) return;
 
-    if (res?.code === 0 && res?.data) {
-      dataList.value = res.data.list || [];
-      pagination.total = res.data.total || dataList.value.length;
-      pagination.pageSize = res.data.pageSize || 10;
-      pagination.currentPage = res.data.currentPage || 1;
+      if (res?.code === 0 && res?.data) {
+        dataList.value = res.data.list || [];
+        pagination.total = res.data.total ?? dataList.value.length;
+        pagination.pageSize = res.data.pageSize || pagination.pageSize;
+        pagination.currentPage = res.data.currentPage || pagination.currentPage;
+      }
+    } finally {
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
-    setTimeout(() => {
-      loading.value = false;
-    }, 300);
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   const resetForm = (formEl: any) => {
     if (!formEl) return;
     formEl.resetFields();
+    pagination.currentPage = 1;
     onSearch();
   };
 
@@ -609,7 +624,7 @@ export function useHttpProxy(t: any, tableRef: Ref) {
 
   async function fetchTunnelNames() {
     try {
-      const clientRes = await getTunnelClientList();
+      const clientRes: any = await getTunnelClientList();
       let cList: any[] = [];
       if (Array.isArray(clientRes?.data?.list)) cList = clientRes.data.list;
       else if (Array.isArray(clientRes?.data)) cList = clientRes.data;
@@ -660,6 +675,7 @@ export function useHttpProxy(t: any, tableRef: Ref) {
     pagination,
     deviceDetection,
     onSearch,
+    handleSearch,
     resetForm,
     onbatchDel,
     openDialog,

@@ -38,6 +38,7 @@ const {
   selectedNum,
   pagination,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   handleDelete,
@@ -182,8 +183,8 @@ async function handleSaveSubmit() {
             :placeholder="t('dns.searchPortPlaceholder')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
-            @clear="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -193,8 +194,8 @@ async function handleSaveSubmit() {
             :placeholder="t('dns.searchAddressPlaceholder')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
-            @clear="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -203,7 +204,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon('ri:search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("dns.search") }}
           </el-button>

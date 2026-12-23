@@ -45,26 +45,22 @@ func (t *tunnelHandler) After(g *gin.Context, x *xorm.Engine, args ...interface{
 
 func (t *tunnelHandler) List(c *gin.Context) {
 	var tunnels []models.Tunnel
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := c.Query("name"); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
+	p, total, err := QueryPaginated(c, new(models.Tunnel), &tunnels, func(session *xorm.Session) {
+		if name := c.Query("name"); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
 
 		if tunnelType := strings.TrimSpace(c.Query("type")); tunnelType != "" {
 			upperType := strings.ToUpper(tunnelType)
 			if upperType == "TLS" || upperType == "TLS-TUNNEL" {
-				session.Where("type LIKE ? OR type LIKE ?", "%TLS%", "%tls%")
+				session.Where("(type LIKE ? OR type LIKE ?)", "%TLS%", "%tls%")
 			} else if upperType == "QUIC" || upperType == "QUIC-TUNNEL" {
-				session.Where("type LIKE ? OR type LIKE ?", "%QUIC%", "%quic%")
+				session.Where("(type LIKE ? OR type LIKE ?)", "%QUIC%", "%quic%")
 			} else {
 				session.Where("type = ?", tunnelType)
 			}
 		}
-
-
-	err := session.Desc("id").Find(&tunnels)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询Tunnel列表失败: " + err.Error()})
 		return
@@ -153,6 +149,11 @@ func (t *tunnelHandler) List(c *gin.Context) {
 			CreatedAt:    item.CreatedAt,
 			UpdatedAt:    item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, resList)

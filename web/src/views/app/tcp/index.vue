@@ -38,6 +38,7 @@ const {
   selectedNum,
   pagination,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   handleDelete,
@@ -170,7 +171,8 @@ async function handleSaveSubmit() {
             :placeholder="t('tcp.namePlaceholder', '请输入 TCP 代理名称')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item :label="t('tcp.port', '端口')" prop="port">
@@ -179,7 +181,8 @@ async function handleSaveSubmit() {
             :placeholder="t('tcp.searchPortPlaceholder', '请输入端口')"
             clearable
             class="w-full sm:w-40!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item>
@@ -187,7 +190,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon('ri:search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("tcp.search", "搜索") }}
           </el-button>

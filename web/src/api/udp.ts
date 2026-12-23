@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type UdpProxyItem = {
   id?: number;
@@ -29,34 +30,15 @@ export type UdpResult = {
   };
 };
 
-/** 获取 TCP 列表 (GET /api/udp-proxy) */
-export const getUdpList = async (params?: object) => {
+/** 获取 UDP 列表 (GET /api/udp-proxy) */
+export const getUdpList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/udp-proxy", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: {
-          list: res,
-          total: res.length,
-          pageSize: 10,
-          currentPage: 1
-        }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return {
-      code: 0,
-      message: "success",
-      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
-    };
+    return normalizePaginatedResponse<UdpProxyItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,
-      message: formatApiError(err, "udp", "获取 TCP 列表失败"),
+      message: formatApiError(err, "udp", "获取 UDP 列表失败"),
       data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
     };
   }

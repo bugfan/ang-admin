@@ -90,17 +90,14 @@ func (h *webvpnBaseHandler) After(g *gin.Context, x *xorm.Engine, args ...interf
 
 func (h *webvpnBaseHandler) List(c *gin.Context) {
 	var list []models.WebvpnBase
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := strings.TrimSpace(c.Query("name")); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
-	if hostname := strings.TrimSpace(c.Query("hostname")); hostname != "" {
-		session.Where("hostname LIKE ?", "%"+hostname+"%")
-	}
-
-	err := session.Desc("id").Find(&list)
+	p, total, err := QueryPaginated(c, new(models.WebvpnBase), &list, func(session *xorm.Session) {
+		if name := strings.TrimSpace(c.Query("name")); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
+		if hostname := strings.TrimSpace(c.Query("hostname")); hostname != "" {
+			session.Where("hostname LIKE ?", "%"+hostname+"%")
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1,
@@ -133,6 +130,11 @@ func (h *webvpnBaseHandler) List(c *gin.Context) {
 			ProtectedSiteCount: pCount,
 			HasAuth:            hasAuth,
 		}
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -288,26 +290,23 @@ func (h *webvpnSiteHandler) After(g *gin.Context, x *xorm.Engine, args ...interf
 
 func (h *webvpnSiteHandler) List(c *gin.Context) {
 	var list []models.WebvpnSite
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := strings.TrimSpace(c.Query("name")); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
-	if domainIdStr := strings.TrimSpace(c.Query("base_id")); domainIdStr != "" {
-		if sid, err := strconv.ParseInt(domainIdStr, 10, 64); err == nil && sid > 0 {
-			session.Where("base_id = ?", sid)
+	p, total, err := QueryPaginated(c, new(models.WebvpnSite), &list, func(session *xorm.Session) {
+		if name := strings.TrimSpace(c.Query("name")); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
 		}
-	}
-	if mode := strings.ToLower(strings.TrimSpace(c.Query("mode"))); mode != "" {
-		if mode == models.WebvpnModeSubdomain {
-			session.Where("(mode = ? OR mode = '' OR mode IS NULL)", models.WebvpnModeSubdomain)
-		} else if mode == models.WebvpnModePath {
-			session.Where("mode = ?", models.WebvpnModePath)
+		if domainIdStr := strings.TrimSpace(c.Query("base_id")); domainIdStr != "" {
+			if sid, err := strconv.ParseInt(domainIdStr, 10, 64); err == nil && sid > 0 {
+				session.Where("base_id = ?", sid)
+			}
 		}
-	}
-
-	err := session.Desc("id").Find(&list)
+		if mode := strings.ToLower(strings.TrimSpace(c.Query("mode"))); mode != "" {
+			if mode == models.WebvpnModeSubdomain {
+				session.Where("(mode = ? OR mode = '' OR mode IS NULL)", models.WebvpnModeSubdomain)
+			} else if mode == models.WebvpnModePath {
+				session.Where("mode = ?", models.WebvpnModePath)
+			}
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1,
@@ -326,9 +325,9 @@ func (h *webvpnSiteHandler) List(c *gin.Context) {
 
 	type WebvpnSiteItemVO struct {
 		models.WebvpnSite
-		BaseName     string `json:"base_name"`
-		BaseHostname string `json:"base_hostname"`
-		FullAccessURL  string `json:"full_access_url"`
+		BaseName      string `json:"base_name"`
+		BaseHostname  string `json:"base_hostname"`
+		FullAccessURL string `json:"full_access_url"`
 	}
 
 	resList := make([]WebvpnSiteItemVO, len(list))
@@ -358,6 +357,11 @@ func (h *webvpnSiteHandler) List(c *gin.Context) {
 			}
 		}
 		resList[i] = vo
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{

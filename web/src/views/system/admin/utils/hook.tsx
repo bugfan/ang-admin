@@ -5,6 +5,7 @@ import { message } from "@/utils/message";
 import { addDialog } from "@/components/ReDialog";
 import type { PaginationProps } from "@pureadmin/table";
 import { getKeyList, deviceDetection } from "@pureadmin/utils";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import {
   getUserList,
   registerUser,
@@ -26,16 +27,11 @@ export function useAdmin(t: any, tableRef: Ref) {
   const dataList = ref([]);
   const loading = ref(true);
   const selectedNum = ref(0);
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true,
-    size: deviceDetection() ? "small" : "default",
-    layout: deviceDetection()
-      ? "prev, pager, next"
-      : "total, sizes, prev, pager, next, jumper"
-  });
+  let latestRequestId = 0;
+  const PAGE_SIZE_KEY = "admin";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
   const columns = computed<TableColumnList>(() => [
     {
       label: t("admin.selectionColumn"),
@@ -101,11 +97,15 @@ export function useAdmin(t: any, tableRef: Ref) {
   }
 
   function handleSizeChange(val: number) {
-    console.log(`${val} items per page`);
+    pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   function handleCurrentChange(val: number) {
-    console.log(`current page: ${val}`);
+    pagination.currentPage = val;
+    onSearch();
   }
 
   function handleSelectionChange(val) {
@@ -134,23 +134,37 @@ export function useAdmin(t: any, tableRef: Ref) {
   }
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
-    // Using mock API getUserList for now, just filtering by username
-    const { code, data } = await getUserList(toRaw(form));
-    if (code === 0) {
-      dataList.value = data.list;
-      pagination.total = data.total;
-      pagination.pageSize = data.pageSize;
-      pagination.currentPage = data.currentPage;
+    try {
+      const { code, data } = await getUserList({
+        ...toRaw(form),
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
+      });
+      if (reqId !== latestRequestId) return;
+      if (code === 0 && data) {
+        dataList.value = data.list || [];
+        pagination.total = data.total ?? dataList.value.length;
+        pagination.pageSize = data.pageSize || pagination.pageSize;
+        pagination.currentPage = data.currentPage || pagination.currentPage;
+      }
+    } finally {
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
-    setTimeout(() => {
-      loading.value = false;
-    }, 500);
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   const resetForm = formEl => {
     if (!formEl) return;
     formEl.resetFields();
+    pagination.currentPage = 1;
     onSearch();
   };
 
@@ -216,6 +230,7 @@ export function useAdmin(t: any, tableRef: Ref) {
     pagination,
     deviceDetection,
     onSearch,
+    handleSearch,
     resetForm,
     onbatchDel,
     openDialog,

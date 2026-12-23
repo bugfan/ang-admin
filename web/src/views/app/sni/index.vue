@@ -37,6 +37,7 @@ const {
   selectedNum,
   pagination,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   handleDelete,
@@ -166,7 +167,8 @@ async function handleSaveSubmit() {
             :placeholder="t('sni.namePlaceholder', '请输入名称')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item :label="t('sni.sni', 'SNI')" prop="sni">
@@ -175,7 +177,8 @@ async function handleSaveSubmit() {
             :placeholder="t('sni.sniPlaceholder', '请输入 SNI')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -184,7 +187,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon('ri:search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("sni.search", "搜索") }}
           </el-button>

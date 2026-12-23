@@ -37,6 +37,9 @@ const {
   dataList,
   pagination,
   onSearch,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
   resetForm,
   handleDelete
 } = useAuthMethod(t, tableRef);
@@ -140,11 +143,12 @@ async function handleSaveSubmit() {
             :placeholder="t('identity.sourceNamePlaceholder', '请输入名称')"
             clearable
             class="w-50!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="useRenderIcon(Search)" :loading="loading" @click="onSearch">
+          <el-button type="primary" :icon="useRenderIcon(Search)" :loading="loading" @click="handleSearch">
             {{ t("common.search", "搜索") }}
           </el-button>
           <el-button :icon="useRenderIcon(Refresh)" @click="resetForm(searchFormRef)">
@@ -185,8 +189,8 @@ async function handleSaveSubmit() {
               color: 'var(--el-text-color-primary)',
               fontWeight: 'bold'
             }"
-            @page-size-change="onSearch"
-            @page-current-change="onSearch"
+            @page-size-change="handleSizeChange"
+            @page-current-change="handleCurrentChange"
           >
             <template #operation="{ row }">
               <el-button

@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type DnsProxyItem = {
   id?: number;
@@ -31,29 +32,10 @@ export type DnsResult = {
 };
 
 /** 获取 DNS列表 (GET /api/dns-proxy) */
-export const getDnsList = async (params?: object) => {
+export const getDnsList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/dns-proxy", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: {
-          list: res,
-          total: res.length,
-          pageSize: 10,
-          currentPage: 1
-        }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return {
-      code: 0,
-      message: "success",
-      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
-    };
+    return normalizePaginatedResponse<DnsProxyItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

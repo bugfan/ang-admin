@@ -39,6 +39,9 @@ const {
   dataList,
   pagination,
   onSearch,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
   resetForm,
   handleDelete,
   handleTestConnection
@@ -146,7 +149,8 @@ async function handleSaveSubmit() {
             :placeholder="t('identity.sourceNamePlaceholder', '请输入名称')"
             clearable
             class="w-50!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item :label="t('identity.sourceType', '类型')" prop="type">
@@ -155,7 +159,7 @@ async function handleSaveSubmit() {
             clearable
             placeholder="全部类型"
             class="w-40!"
-            @change="onSearch"
+            @change="handleSearch"
           >
             <el-option label="本地用户 (Local)" value="local" />
             <el-option label="CAS (v2/v3)" value="cas" />
@@ -163,7 +167,7 @@ async function handleSaveSubmit() {
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="useRenderIcon(Search)" :loading="loading" @click="onSearch">
+          <el-button type="primary" :icon="useRenderIcon(Search)" :loading="loading" @click="handleSearch">
             {{ t("common.search", "搜索") }}
           </el-button>
           <el-button :icon="useRenderIcon(Refresh)" @click="resetForm(searchFormRef)">
@@ -204,8 +208,8 @@ async function handleSaveSubmit() {
               color: 'var(--el-text-color-primary)',
               fontWeight: 'bold'
             }"
-            @page-size-change="onSearch"
-            @page-current-change="onSearch"
+            @page-size-change="handleSizeChange"
+            @page-current-change="handleCurrentChange"
           >
             <template #action="{ row }">
               <el-button

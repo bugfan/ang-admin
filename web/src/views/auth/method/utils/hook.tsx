@@ -1,6 +1,7 @@
 import { reactive, ref, onMounted, computed } from "vue";
 import type { PaginationProps } from "@pureadmin/table";
 import { message } from "@/utils/message";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import {
   getAuthMethodList,
   deleteAuthMethod,
@@ -17,13 +18,12 @@ export function useAuthMethod(t: Function, tableRef: any) {
   const dataList = ref<AuthMethodItem[]>([]);
   const loading = ref(true);
   const selectedNum = ref(0);
+  let latestRequestId = 0;
 
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true
-  });
+  const PAGE_SIZE_KEY = "auth-method";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   const columns = computed<TableColumnList>(() => [
     {
@@ -151,19 +151,46 @@ export function useAuthMethod(t: Function, tableRef: any) {
   ]);
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
     try {
-      const { data } = await getAuthMethodList({
+      const { code, data } = await getAuthMethodList({
         name: form.name,
-        type: form.type
+        type: form.type,
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
       });
-      dataList.value = data.list;
-      pagination.total = data.total;
+      if (reqId !== latestRequestId) return;
+      if (code === 0 && data) {
+        dataList.value = data.list || [];
+        pagination.total = data.total ?? dataList.value.length;
+        pagination.pageSize = data.pageSize || pagination.pageSize;
+        pagination.currentPage = data.currentPage || pagination.currentPage;
+      }
     } catch (e) {
       // ignore
     } finally {
-      loading.value = false;
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
+  }
+
+  function handleSizeChange(val: number) {
+    pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
+    onSearch();
+  }
+
+  function handleCurrentChange(val: number) {
+    pagination.currentPage = val;
+    onSearch();
   }
 
   function resetForm(formEl: any) {
@@ -171,6 +198,7 @@ export function useAuthMethod(t: Function, tableRef: any) {
     formEl.resetFields();
     form.name = "";
     form.type = "";
+    pagination.currentPage = 1;
     onSearch();
   }
 
@@ -225,6 +253,9 @@ export function useAuthMethod(t: Function, tableRef: any) {
     selectedNum,
     pagination,
     onSearch,
+    handleSearch,
+    handleSizeChange,
+    handleCurrentChange,
     resetForm,
     handleDelete,
     handleTestConnection

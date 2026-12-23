@@ -3,6 +3,7 @@ import { message } from "@/utils/message";
 import { addDialog } from "@/components/ReDialog";
 import type { PaginationProps } from "@pureadmin/table";
 import { deviceDetection } from "@pureadmin/utils";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import {
   getTunnelList,
   createTunnel,
@@ -22,16 +23,11 @@ export function useTunnel(t: any, tableRef: Ref) {
   const dataList = ref([]);
   const loading = ref(true);
   const selectedNum = ref(0);
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true,
-    size: deviceDetection() ? "small" : "default",
-    layout: deviceDetection()
-      ? "prev, pager, next"
-      : "total, sizes, prev, pager, next, jumper"
-  });
+  let latestRequestId = 0;
+  const PAGE_SIZE_KEY = "tunnel";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   const validCertSet = ref<Set<string>>(new Set());
 
@@ -146,6 +142,8 @@ export function useTunnel(t: any, tableRef: Ref) {
 
   function handleSizeChange(val: number) {
     pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
     onSearch();
   }
 
@@ -192,33 +190,49 @@ export function useTunnel(t: any, tableRef: Ref) {
   }
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
-    const searchParams = toRaw(form);
-    const [tunnelRes, certRes] = await Promise.all([
-      getTunnelList(searchParams),
-      getCertList()
-    ]);
+    try {
+      const searchParams = {
+        ...toRaw(form),
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
+      };
+      const [tunnelRes, certRes] = await Promise.all([
+        getTunnelList(searchParams),
+        getCertList()
+      ]);
+      if (reqId !== latestRequestId) return;
 
-    if (certRes?.code === 0 && certRes?.data?.list) {
-      validCertSet.value = new Set(
-        certRes.data.list.map((c: any) => c.CertId || c.cert_id)
-      );
-    }
+      if (certRes?.code === 0 && certRes?.data?.list) {
+        validCertSet.value = new Set(
+          certRes.data.list.map((c: any) => c.CertId || c.cert_id)
+        );
+      }
 
-    if (tunnelRes?.code === 0 && tunnelRes?.data) {
-      dataList.value = tunnelRes.data.list || [];
-      pagination.total = tunnelRes.data.total || dataList.value.length;
-      pagination.pageSize = tunnelRes.data.pageSize || 10;
-      pagination.currentPage = tunnelRes.data.currentPage || 1;
+      if (tunnelRes?.code === 0 && tunnelRes?.data) {
+        dataList.value = tunnelRes.data.list || [];
+        pagination.total = tunnelRes.data.total ?? dataList.value.length;
+        pagination.pageSize = tunnelRes.data.pageSize || pagination.pageSize;
+        pagination.currentPage =
+          tunnelRes.data.currentPage || pagination.currentPage;
+      }
+    } finally {
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
-    setTimeout(() => {
-      loading.value = false;
-    }, 300);
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   const resetForm = (formEl: any) => {
     if (!formEl) return;
     formEl.resetFields();
+    pagination.currentPage = 1;
     onSearch();
   };
 
@@ -285,6 +299,7 @@ export function useTunnel(t: any, tableRef: Ref) {
     pagination,
     deviceDetection,
     onSearch,
+    handleSearch,
     resetForm,
     onbatchDel,
     openDialog,

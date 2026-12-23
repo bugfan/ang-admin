@@ -1,6 +1,7 @@
 import { reactive, ref, onMounted } from "vue";
 import type { PaginationProps } from "@pureadmin/table";
 import { message } from "@/utils/message";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import {
   getWebvpnList,
   createWebvpn,
@@ -23,13 +24,12 @@ export function useWebvpnSite(t: Function, tableRef: any) {
   const groupMap = ref<Record<number, string>>({});
   const domainList = ref<WebvpnBaseItem[]>([]);
   const loading = ref(true);
+  let latestRequestId = 0;
 
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true
-  });
+  const PAGE_SIZE_KEY = "webvpn-site";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   async function fetchGroups() {
     try {
@@ -293,24 +293,52 @@ export function useWebvpnSite(t: Function, tableRef: any) {
   ];
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
     try {
       const res = await getWebvpnList({
         name: form.name,
         base_id: form.base_id,
-        mode: form.mode
+        mode: form.mode,
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
       });
-      dataList.value = res.data.list;
-      pagination.total = res.data.total;
+      if (reqId !== latestRequestId) return;
+      if (res?.code === 0 && res?.data) {
+        dataList.value = res.data.list || [];
+        pagination.total = res.data.total ?? dataList.value.length;
+        pagination.pageSize = res.data.pageSize || pagination.pageSize;
+        pagination.currentPage = res.data.currentPage || pagination.currentPage;
+      }
     } catch (e) {
     } finally {
-      loading.value = false;
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
+  }
+
+  function handleSizeChange(val: number) {
+    pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
+    onSearch();
+  }
+
+  function handleCurrentChange(val: number) {
+    pagination.currentPage = val;
+    onSearch();
   }
 
   function resetForm(formEl: any) {
     if (!formEl) return;
     formEl.resetFields();
+    pagination.currentPage = 1;
     onSearch();
   }
 
@@ -371,6 +399,9 @@ export function useWebvpnSite(t: Function, tableRef: any) {
     fetchDomains,
     fetchGroups,
     onSearch,
+    handleSearch,
+    handleSizeChange,
+    handleCurrentChange,
     resetForm,
     handleDelete
   };

@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import { message } from "@/utils/message";
 import type { PaginationProps } from "@pureadmin/table";
 import { deviceDetection } from "@pureadmin/utils";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import { getAcmeAccounts, deleteAcmeAccount } from "@/api/acme-account";
 import { type Ref, ref, computed, toRaw, reactive, onMounted } from "vue";
 
@@ -18,16 +19,11 @@ export function useAcmeAccount(
   const dataList = ref<any[]>([]);
   const loading = ref(true);
   const selectedNum = ref(0);
-  const pagination = reactive<PaginationProps>({
-    total: 0,
-    pageSize: 10,
-    currentPage: 1,
-    background: true,
-    size: deviceDetection() ? "small" : "default",
-    layout: deviceDetection()
-      ? "prev, pager, next"
-      : "total, sizes, prev, pager, next, jumper"
-  });
+  let latestRequestId = 0;
+  const PAGE_SIZE_KEY = "acme-account";
+  const pagination = reactive<PaginationProps>(
+    createPaginationConfig(PAGE_SIZE_KEY)
+  );
 
   const providerLabels: Record<string, string> = {
     tencentcloud: "腾讯云",
@@ -186,10 +182,14 @@ export function useAcmeAccount(
 
   function handleSizeChange(val: number) {
     pagination.pageSize = val;
+    setStoredPageSize(PAGE_SIZE_KEY, val);
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   function handleCurrentChange(val: number) {
     pagination.currentPage = val;
+    onSearch();
   }
 
   function handleSelectionChange(val: any[]) {
@@ -219,24 +219,45 @@ export function useAcmeAccount(
   }
 
   async function onSearch() {
+    const reqId = ++latestRequestId;
     loading.value = true;
-    const searchParams = toRaw(form);
-    const res = await getAcmeAccounts(searchParams);
-    if (res.code === 0 && Array.isArray(res.data)) {
-      dataList.value = res.data;
-      pagination.total = res.data.length;
-    } else if (Array.isArray(res)) {
-      dataList.value = res;
-      pagination.total = res.length;
+    try {
+      const searchParams = {
+        ...toRaw(form),
+        page: pagination.currentPage,
+        pageSize: pagination.pageSize
+      };
+      const res = await getAcmeAccounts(searchParams);
+      if (reqId !== latestRequestId) return;
+
+      if (res?.code === 0 && res?.data && Array.isArray(res.data.list)) {
+        dataList.value = res.data.list;
+        pagination.total = res.data.total ?? dataList.value.length;
+        pagination.pageSize = res.data.pageSize || pagination.pageSize;
+        pagination.currentPage = res.data.currentPage || pagination.currentPage;
+      } else if (res?.code === 0 && Array.isArray(res.data)) {
+        dataList.value = res.data;
+        pagination.total = res.data.length;
+      } else if (Array.isArray(res)) {
+        dataList.value = res;
+        pagination.total = res.length;
+      }
+    } finally {
+      if (reqId === latestRequestId) {
+        loading.value = false;
+      }
     }
-    setTimeout(() => {
-      loading.value = false;
-    }, 300);
+  }
+
+  function handleSearch() {
+    pagination.currentPage = 1;
+    onSearch();
   }
 
   const resetForm = (formEl: any) => {
     if (!formEl) return;
     formEl.resetFields();
+    pagination.currentPage = 1;
     onSearch();
   };
 
@@ -253,6 +274,7 @@ export function useAcmeAccount(
     pagination,
     deviceDetection,
     onSearch,
+    handleSearch,
     resetForm,
     onbatchDel,
     handleDelete,

@@ -63,14 +63,11 @@ func (h *clusterNodeHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 
 func (h *clusterNodeHandler) List(c *gin.Context) {
 	var list []models.ClusterNode
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := c.Query("name"); name != "" {
-		session.Where("name LIKE ? OR addr LIKE ?", "%"+name+"%", "%"+name+"%")
-	}
-
-	err := session.Desc("id").Find(&list)
+	p, total, err := QueryPaginated(c, new(models.ClusterNode), &list, func(session *xorm.Session) {
+		if name := c.Query("name"); name != "" {
+			session.Where("(name LIKE ? OR addr LIKE ?)", "%"+name+"%", "%"+name+"%")
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询集群节点列表失败: " + err.Error()})
 		return
@@ -104,6 +101,11 @@ func (h *clusterNodeHandler) List(c *gin.Context) {
 			CreatedAt: item.CreatedAt,
 			UpdatedAt: item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, resList)

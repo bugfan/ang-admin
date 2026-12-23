@@ -170,29 +170,26 @@ func (h *userHandler) After(g *gin.Context, x *xorm.Engine, args ...interface{})
 
 func (h *userHandler) List(c *gin.Context) {
 	var list []models.User
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if query := strings.TrimSpace(c.Query("query")); query != "" {
-		session.Where("username LIKE ? OR full_name LIKE ? OR mobile LIKE ? OR email LIKE ?",
-			"%"+query+"%", "%"+query+"%", "%"+query+"%", "%"+query+"%")
-	}
-
-	if st := strings.TrimSpace(c.Query("source_type")); st != "" {
-		session.Where("source_type = ?", st)
-	}
-
-	if statusStr := strings.TrimSpace(c.Query("status")); statusStr != "" {
-		if statusVal, err := strconv.Atoi(statusStr); err == nil {
-			session.Where("status = ?", statusVal)
+	p, total, err := QueryPaginated(c, new(models.User), &list, func(session *xorm.Session) {
+		if query := strings.TrimSpace(c.Query("query")); query != "" {
+			session.Where("(username LIKE ? OR full_name LIKE ? OR mobile LIKE ? OR email LIKE ?)",
+				"%"+query+"%", "%"+query+"%", "%"+query+"%", "%"+query+"%")
 		}
-	}
 
-	if gidStr := strings.TrimSpace(c.Query("group_id")); gidStr != "" {
-		session.Where("group_ids LIKE ?", "%"+gidStr+"%")
-	}
+		if st := strings.TrimSpace(c.Query("source_type")); st != "" {
+			session.Where("source_type = ?", st)
+		}
 
-	err := session.Desc("id").Find(&list)
+		if statusStr := strings.TrimSpace(c.Query("status")); statusStr != "" {
+			if statusVal, err := strconv.Atoi(statusStr); err == nil {
+				session.Where("status = ?", statusVal)
+			}
+		}
+
+		if gidStr := strings.TrimSpace(c.Query("group_id")); gidStr != "" {
+			session.Where("group_ids LIKE ?", "%"+gidStr+"%")
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1,
@@ -201,9 +198,18 @@ func (h *userHandler) List(c *gin.Context) {
 		return
 	}
 
+	if list == nil {
+		list = make([]models.User, 0)
+	}
+
 	// Sanitize passwords
 	for i := range list {
 		list[i].Password = ""
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(list, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{

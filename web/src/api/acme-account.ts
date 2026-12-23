@@ -1,12 +1,22 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import {
+  hasPaginationParams,
+  normalizePaginatedResponse
+} from "@/utils/pagination";
 
 /** 获取 ACME 签发账号列表 */
-export const getAcmeAccounts = async (params?: object) => {
+export const getAcmeAccounts = async (params?: Record<string, any>) => {
   const res = await http.request<any>("get", "/api/acme-account", { params });
+  if (hasPaginationParams(params)) {
+    return normalizePaginatedResponse(res, params);
+  }
   if (!res) return { code: 0, data: [] };
   if (Array.isArray(res)) {
     return { code: 0, data: res };
+  }
+  if (res?.data && Array.isArray(res.data.list)) {
+    return { code: res.code ?? 0, data: res.data.list };
   }
   return res;
 };

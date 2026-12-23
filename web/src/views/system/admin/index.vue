@@ -34,6 +34,7 @@ const {
   pagination,
   deviceDetection,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   openDialog,
@@ -63,8 +64,8 @@ const {
             :placeholder="t('admin.searchPlaceholder')"
             clearable
             class="w-36! sm:w-44!"
-            @keyup.enter="onSearch"
-            @clear="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item>
@@ -72,7 +73,7 @@ const {
             type="primary"
             :icon="useRenderIcon('ri/search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("admin.search") }}
           </el-button>
@@ -134,7 +135,8 @@ const {
             :size="size"
             :data="dataList"
             :columns="dynamicColumns"
-            :pagination="{ ...pagination, size }"
+            :pagination="pagination"
+            :paginationSmall="size === 'small'"
             :header-cell-style="{
               background: 'var(--el-fill-color-light)',
               color: 'var(--el-text-color-primary)'

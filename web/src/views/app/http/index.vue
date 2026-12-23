@@ -39,6 +39,7 @@ const {
   pagination,
   deviceDetection,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   handleDelete,
@@ -271,7 +272,8 @@ function formatJSON(row: any) {
             "
             clearable
             class="w-full sm:w-70!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item>
@@ -279,7 +281,7 @@ function formatJSON(row: any) {
             type="primary"
             :icon="useRenderIcon('ri:search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("http.search", "搜索") }}
           </el-button>

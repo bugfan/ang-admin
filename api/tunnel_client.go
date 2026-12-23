@@ -112,17 +112,14 @@ func (t *tunnelClientHandler) After(g *gin.Context, x *xorm.Engine, args ...inte
 
 func (t *tunnelClientHandler) List(c *gin.Context) {
 	var clients []models.TunnelClient
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := c.Query("name"); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
-	if token := c.Query("token"); token != "" {
-		session.Where("token LIKE ?", "%"+token+"%")
-	}
-
-	err := session.Desc("id").Find(&clients)
+	p, total, err := QueryPaginated(c, new(models.TunnelClient), &clients, func(session *xorm.Session) {
+		if name := c.Query("name"); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
+		if token := c.Query("token"); token != "" {
+			session.Where("token LIKE ?", "%"+token+"%")
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询TunnelClient列表失败: " + err.Error()})
 		return
@@ -154,6 +151,11 @@ func (t *tunnelClientHandler) List(c *gin.Context) {
 			CreatedAt:  item.CreatedAt,
 			UpdatedAt:  item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, resList)

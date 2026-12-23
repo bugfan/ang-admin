@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type TcpProxyItem = {
   id?: number;
@@ -30,29 +31,10 @@ export type TcpResult = {
 };
 
 /** 获取 TCP 列表 (GET /api/tcp-proxy) */
-export const getTcpList = async (params?: object) => {
+export const getTcpList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/tcp-proxy", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: {
-          list: res,
-          total: res.length,
-          pageSize: 10,
-          currentPage: 1
-        }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return {
-      code: 0,
-      message: "success",
-      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
-    };
+    return normalizePaginatedResponse<TcpProxyItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

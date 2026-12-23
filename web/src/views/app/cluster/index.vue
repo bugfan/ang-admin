@@ -6,7 +6,7 @@ import { PureTableBar } from "@/components/RePureTableBar";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import { message } from "@/utils/message";
 import type { PaginationProps } from "@pureadmin/table";
-import { deviceDetection } from "@pureadmin/utils";
+import { createPaginationConfig, setStoredPageSize } from "@/utils/pagination";
 import dayjs from "dayjs";
 import editForm from "./form/index.vue";
 
@@ -42,25 +42,13 @@ const loading = ref(false);
 const dataList = ref<ClusterNodeItem[]>([]);
 const selectedNum = ref(0);
 const selectedRows = ref<ClusterNodeItem[]>([]);
+let latestRequestId = 0;
 
+const PAGE_SIZE_KEY = "cluster-node";
 // Pagination configuration matching standard views
-const pagination = reactive<PaginationProps>({
-  total: 0,
-  pageSize: 10,
-  currentPage: 1,
-  background: true,
-  size: deviceDetection() ? "small" : "default",
-  layout: deviceDetection()
-    ? "prev, pager, next"
-    : "total, sizes, prev, pager, next, jumper"
-});
-
-// Client-side sliced data for the current page
-const pagedDataList = computed(() => {
-  const start = (pagination.currentPage - 1) * pagination.pageSize;
-  const end = start + pagination.pageSize;
-  return dataList.value.slice(start, end);
-});
+const pagination = reactive<PaginationProps>(
+  createPaginationConfig(PAGE_SIZE_KEY)
+);
 
 // View Mode: 'list' | 'new' | 'edit'
 const showView = ref<"list" | "new" | "edit">("list");
@@ -122,23 +110,29 @@ function formatTime(val?: string) {
 }
 
 async function fetchData() {
+  const reqId = ++latestRequestId;
   loading.value = true;
   try {
-    const res = await getClusterNodeList({ name: searchForm.name });
+    const res = await getClusterNodeList({
+      name: searchForm.name,
+      page: pagination.currentPage,
+      pageSize: pagination.pageSize
+    });
+    if (reqId !== latestRequestId) return;
     if (res.code === 0 && res.data) {
       dataList.value = res.data.list || [];
-      pagination.total = dataList.value.length;
-      const maxPage = Math.max(1, Math.ceil(pagination.total / pagination.pageSize));
-      if (pagination.currentPage > maxPage) {
-        pagination.currentPage = maxPage;
-      }
+      pagination.total = res.data.total ?? dataList.value.length;
+      pagination.pageSize = res.data.pageSize || pagination.pageSize;
+      pagination.currentPage = res.data.currentPage || pagination.currentPage;
     } else {
       message(res.message || t("cluster.pingError", "获取节点列表失败"), {
         type: "error"
       });
     }
   } finally {
-    loading.value = false;
+    if (reqId === latestRequestId) {
+      loading.value = false;
+    }
   }
 }
 
@@ -157,11 +151,14 @@ function resetSearchForm(formEl: any) {
 
 function handleSizeChange(val: number) {
   pagination.pageSize = val;
+  setStoredPageSize(PAGE_SIZE_KEY, val);
   pagination.currentPage = 1;
+  fetchData();
 }
 
 function handleCurrentChange(val: number) {
   pagination.currentPage = val;
+  fetchData();
 }
 
 function handleSelectionChange(rows: ClusterNodeItem[]) {
@@ -389,7 +386,7 @@ onMounted(() => {
       <PureTableBar
         :title="t('cluster.title', '集群管理')"
         :columns="columns"
-        @refresh="onSearch"
+        @refresh="fetchData"
       >
         <template #buttons>
           <el-button
@@ -451,7 +448,7 @@ onMounted(() => {
             table-layout="auto"
             :loading="loading"
             :size="size"
-            :data="pagedDataList"
+            :data="dataList"
             :columns="dynamicColumns"
             :pagination="pagination"
             :paginationSmall="size === 'small'"

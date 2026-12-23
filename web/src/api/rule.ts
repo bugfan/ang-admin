@@ -1,11 +1,16 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type RuleItem = {
   id?: number;
+  Id?: number;
   name?: string;
+  Name?: string;
   items?: string; // JSON string e.g. [{"Matcher":{...},"Action":{...}}]
+  Items?: string;
   remark?: string;
+  Remark?: string;
   created_at?: string;
   updated_at?: string;
 };
@@ -22,29 +27,10 @@ export type RuleResult = {
 };
 
 /** 获取 Rule 列表 (GET /api/rule) */
-export const getRuleList = async (params?: object) => {
+export const getRuleList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/rule", { params });
-    if (Array.isArray(res)) {
-      return {
-        code: 0,
-        message: "success",
-        data: {
-          list: res,
-          total: res.length,
-          pageSize: 10,
-          currentPage: 1
-        }
-      };
-    }
-    if (res && typeof res === "object" && res.list) {
-      return { code: 0, message: "success", data: res };
-    }
-    return {
-      code: 0,
-      message: "success",
-      data: { list: [], total: 0, pageSize: 10, currentPage: 1 }
-    };
+    return normalizePaginatedResponse<RuleItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

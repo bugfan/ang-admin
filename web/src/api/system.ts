@@ -1,21 +1,10 @@
 import { http } from "@/utils/http";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 /** 获取系统管理-用户管理列表 (RESTful GET /api/admin) */
-export const getUserList = async (params?: object) => {
+export const getUserList = async (params?: Record<string, any>) => {
   const res = await http.request<any>("get", "/api/admin", { params });
-  if (Array.isArray(res)) {
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list: res,
-        total: res.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
-  }
-  return res;
+  return normalizePaginatedResponse(res, params);
 };
 
 /** 新增用户 (RESTful POST /api/admin) */

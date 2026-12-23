@@ -42,6 +42,9 @@ const {
   fetchDomains,
   fetchGroups,
   onSearch,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
   resetForm,
   handleDelete
 } = useWebvpnSite(t, tableRef);
@@ -216,7 +219,8 @@ async function handleSaveSubmit() {
             :placeholder="t('webvpn.namePlaceholder', '请输入应用名称')"
             clearable
             class="w-full sm:w-50!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -229,6 +233,7 @@ async function handleSaveSubmit() {
             :placeholder="t('webvpn.domainPlaceholder', '选择基础域')"
             clearable
             class="w-full sm:w-56!"
+            @change="handleSearch"
           >
             <el-option
               v-for="s in domainList"
@@ -245,6 +250,7 @@ async function handleSaveSubmit() {
             :placeholder="t('webvpn.modePlaceholder', '选择代理模式')"
             clearable
             class="w-full sm:w-40!"
+            @change="handleSearch"
           >
             <el-option
               :label="t('webvpn.modeSubdomain', '子域名模式')"
@@ -262,7 +268,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon(Search)"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("buttons.pureSearch", "搜索") }}
           </el-button>
@@ -307,8 +313,8 @@ async function handleSaveSubmit() {
               color: 'var(--el-text-color-primary)',
               fontWeight: 'bold'
             }"
-            @page-size-change="onSearch"
-            @page-current-change="onSearch"
+            @page-size-change="handleSizeChange"
+            @page-current-change="handleCurrentChange"
           >
             <template #operation="{ row }">
               <div class="flex-c space-x-2 whitespace-nowrap">

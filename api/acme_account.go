@@ -36,18 +36,25 @@ func (h *acmeAccountHandler) List(c *gin.Context) {
 	provider := c.Query("provider")
 
 	var providers []models.AcmeAccount
-	session := models.GetEngine().Desc("id")
-
-	if name != "" {
-		session = session.Where("name LIKE ?", "%"+name+"%")
-	}
-	if provider != "" {
-		session = session.Where("provider = ?", provider)
-	}
-
-	err := session.Find(&providers)
+	p, total, err := QueryPaginated(c, new(models.AcmeAccount), &providers, func(session *xorm.Session) {
+		if name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
+		if provider != "" {
+			session.Where("provider = ?", provider)
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询列表失败: " + err.Error()})
+		return
+	}
+
+	if providers == nil {
+		providers = make([]models.AcmeAccount, 0)
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(providers, total, p))
 		return
 	}
 

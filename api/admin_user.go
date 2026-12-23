@@ -115,21 +115,18 @@ func (u *adminUser) List(c *gin.Context) {
 	}
 
 	var adminUsers []models.AdminUser
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if !currAdminUser.IsSuperAdmin {
-		// 非超级管理员，绝对只能查到自己的账号
-		session.Where("username = ?", currAdminUser.Username)
-	} else {
-		// 超级管理员，如果有搜索条件，按搜索条件模糊匹配
-		searchUsername := c.Query("username")
-		if searchUsername != "" {
-			session.Where("username LIKE ?", "%"+searchUsername+"%")
+	p, total, err := QueryPaginated(c, new(models.AdminUser), &adminUsers, func(session *xorm.Session) {
+		if !currAdminUser.IsSuperAdmin {
+			// 非超级管理员，绝对只能查到自己的账号
+			session.Where("username = ?", currAdminUser.Username)
+		} else {
+			// 超级管理员，如果有搜索条件，按搜索条件模糊匹配
+			searchUsername := c.Query("username")
+			if searchUsername != "" {
+				session.Where("username LIKE ?", "%"+searchUsername+"%")
+			}
 		}
-	}
-
-	err = session.Find(&adminUsers)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"code": 1, "message": "查询列表失败: " + err.Error()})
 		return
@@ -145,6 +142,11 @@ func (u *adminUser) List(c *gin.Context) {
 			CreatedAt:    item.CreatedAt,
 			UpdatedAt:    item.UpdatedAt,
 		})
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, resList)

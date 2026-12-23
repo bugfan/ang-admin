@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type AuthMethodItem = {
   id?: number;
@@ -14,20 +15,10 @@ export type AuthMethodItem = {
   updated_at?: string;
 };
 
-export const getAuthMethodList = async (params?: object) => {
+export const getAuthMethodList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/auth-method", { params });
-    const list = Array.isArray(res) ? res : res?.data || res?.list || [];
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list,
-        total: list.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
+    return normalizePaginatedResponse<AuthMethodItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

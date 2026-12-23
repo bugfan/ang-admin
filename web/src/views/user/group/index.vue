@@ -36,6 +36,9 @@ const {
   dataList,
   pagination,
   onSearch,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
   resetForm,
   handleDelete
 } = useUserGroup(t, tableRef);
@@ -136,11 +139,12 @@ async function handleSaveSubmit() {
             :placeholder="t('identity.groupNamePlaceholder', '请输入组名称')"
             clearable
             class="w-55!"
-            @keyup.enter="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="onSearch">
+          <el-button type="primary" @click="handleSearch">
             {{ t("common.search", "搜索") }}
           </el-button>
           <el-button @click="resetForm(searchFormRef)">
@@ -181,8 +185,8 @@ async function handleSaveSubmit() {
               color: 'var(--el-text-color-primary)',
               fontWeight: 'bold'
             }"
-            @page-size-change="onSearch"
-            @page-current-change="onSearch"
+            @page-size-change="handleSizeChange"
+            @page-current-change="handleCurrentChange"
           >
             <template #operation="{ row }">
               <el-button

@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 export type UserGroupItem = {
   id?: number;
@@ -11,20 +12,10 @@ export type UserGroupItem = {
   updated_at?: string;
 };
 
-export const getUserGroupList = async (params?: object) => {
+export const getUserGroupList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/user-group", { params });
-    const list = Array.isArray(res) ? res : res?.data || res?.list || [];
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list,
-        total: list.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
+    return normalizePaginatedResponse<UserGroupItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

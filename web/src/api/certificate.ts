@@ -1,22 +1,11 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 /** 获取证书列表 (RESTful GET /api/certificate) */
-export const getCertList = async (params?: object) => {
+export const getCertList = async (params?: Record<string, any>) => {
   const res = await http.request<any>("get", "/api/certificate", { params });
-  if (Array.isArray(res)) {
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list: res,
-        total: res.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
-  }
-  return res;
+  return normalizePaginatedResponse(res, params);
 };
 
 /** 新增证书 (RESTful POST /api/certificate) */

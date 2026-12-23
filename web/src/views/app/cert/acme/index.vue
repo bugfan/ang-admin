@@ -37,6 +37,7 @@ const {
   selectedNum,
   pagination,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   handleDelete,
@@ -200,8 +201,8 @@ async function handleSaveSubmit() {
             :placeholder="t('acmeAccount.searchNamePlaceholder')"
             clearable
             class="w-full sm:w-45!"
-            @keyup.enter="onSearch"
-            @clear="onSearch"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
           />
         </el-form-item>
 
@@ -211,7 +212,7 @@ async function handleSaveSubmit() {
             :placeholder="t('acmeAccount.searchProviderPlaceholder')"
             clearable
             class="w-full sm:w-45!"
-            @change="onSearch"
+            @change="handleSearch"
           >
             <el-option label="腾讯云 (TencentCloud)" value="tencentcloud" />
             <el-option label="阿里云 (AliCloud)" value="alidns" />
@@ -229,7 +230,7 @@ async function handleSaveSubmit() {
             type="primary"
             :icon="useRenderIcon('ri:search-line')"
             :loading="loading"
-            @click="onSearch"
+            @click="handleSearch"
           >
             {{ t("cert.search") }}
           </el-button>

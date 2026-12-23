@@ -1,5 +1,6 @@
 import { http } from "@/utils/http";
 import { formatApiError } from "@/utils/apiError";
+import { normalizePaginatedResponse } from "@/utils/pagination";
 
 // -------------------------------------------------------------
 // WebVPN 服务 (WebvpnBase) Types & APIs
@@ -27,22 +28,12 @@ export type WebvpnBaseItem = {
   updated_at?: string;
 };
 
-export const getWebvpnBaseList = async (params?: object) => {
+export const getWebvpnBaseList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/webvpn-base", {
       params
     });
-    const list = Array.isArray(res) ? res : res?.data || res?.list || [];
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list,
-        total: list.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
+    return normalizePaginatedResponse<WebvpnBaseItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,
@@ -122,20 +113,10 @@ export type WebvpnSiteItem = {
   updated_at?: string;
 };
 
-export const getWebvpnList = async (params?: object) => {
+export const getWebvpnList = async (params?: Record<string, any>) => {
   try {
     const res = await http.request<any>("get", "/api/webvpn-site", { params });
-    const list = Array.isArray(res) ? res : res?.data || res?.list || [];
-    return {
-      code: 0,
-      message: "success",
-      data: {
-        list,
-        total: list.length,
-        pageSize: 10,
-        currentPage: 1
-      }
-    };
+    return normalizePaginatedResponse<WebvpnSiteItem>(res, params);
   } catch (err: any) {
     return {
       code: 1,

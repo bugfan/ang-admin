@@ -85,22 +85,28 @@ func (h *authMethodHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 
 func (h *authMethodHandler) List(c *gin.Context) {
 	var list []models.AuthMethod
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := strings.TrimSpace(c.Query("name")); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
-	if t := strings.TrimSpace(c.Query("type")); t != "" {
-		session.Where("type = ?", t)
-	}
-
-	err := session.Desc("id").Find(&list)
+	p, total, err := QueryPaginated(c, new(models.AuthMethod), &list, func(session *xorm.Session) {
+		if name := strings.TrimSpace(c.Query("name")); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
+		if t := strings.TrimSpace(c.Query("type")); t != "" {
+			session.Where("type = ?", t)
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1,
 			"message": err.Error(),
 		})
+		return
+	}
+
+	if list == nil {
+		list = make([]models.AuthMethod, 0)
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(list, total, p))
 		return
 	}
 

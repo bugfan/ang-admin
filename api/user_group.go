@@ -93,14 +93,11 @@ func (h *userGroupHandler) After(g *gin.Context, x *xorm.Engine, args ...interfa
 
 func (h *userGroupHandler) List(c *gin.Context) {
 	var list []models.UserGroup
-	session := models.GetEngine().NewSession()
-	defer session.Close()
-
-	if name := strings.TrimSpace(c.Query("name")); name != "" {
-		session.Where("name LIKE ?", "%"+name+"%")
-	}
-
-	err := session.Desc("id").Find(&list)
+	p, total, err := QueryPaginated(c, new(models.UserGroup), &list, func(session *xorm.Session) {
+		if name := strings.TrimSpace(c.Query("name")); name != "" {
+			session.Where("name LIKE ?", "%"+name+"%")
+		}
+	})
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1,
@@ -122,6 +119,11 @@ func (h *userGroupHandler) List(c *gin.Context) {
 			UserGroup: g,
 			UserCount: uCount,
 		}
+	}
+
+	if p.Enabled {
+		c.JSON(http.StatusOK, PaginatedResponse(resList, total, p))
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{

@@ -27,6 +27,7 @@ const {
   pagination,
   deviceDetection,
   onSearch,
+  handleSearch,
   resetForm,
   onbatchDel,
   openDialog,
@@ -55,8 +56,8 @@ const {
           :placeholder="t('tunnelClient.searchNamePlaceholder')"
           clearable
           class="w-full sm:w-45!"
-          @keyup.enter="onSearch"
-          @clear="onSearch"
+          @keyup.enter="handleSearch"
+          @clear="handleSearch"
         />
       </el-form-item>
 
@@ -66,8 +67,8 @@ const {
           :placeholder="t('tunnelClient.searchTokenPlaceholder')"
           clearable
           class="w-full sm:w-45!"
-          @keyup.enter="onSearch"
-          @clear="onSearch"
+          @keyup.enter="handleSearch"
+          @clear="handleSearch"
         />
       </el-form-item>
 
@@ -76,7 +77,7 @@ const {
           type="primary"
           :icon="useRenderIcon('ri/search-line')"
           :loading="loading"
-          @click="onSearch"
+          @click="handleSearch"
         >
           {{ t("tunnel.search") }}
         </el-button>
@@ -144,7 +145,8 @@ const {
           :size="size"
           :data="dataList"
           :columns="dynamicColumns"
-          :pagination="{ ...pagination, size }"
+          :pagination="pagination"
+          :paginationSmall="size === 'small'"
           :header-cell-style="{
             background: 'var(--el-fill-color-light)',
             color: 'var(--el-text-color-primary)'
