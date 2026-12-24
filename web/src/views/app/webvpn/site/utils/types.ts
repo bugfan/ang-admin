@@ -19,6 +19,7 @@ export interface FormItemProps {
   tunnel_id?: number | string;
   tunnel_token?: string;
   tunnel_type?: string;
+  tls_fingerprint?: string;
   remark: string;
 }
 

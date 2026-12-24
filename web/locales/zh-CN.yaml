@@ -936,6 +936,7 @@ http:
   rootCA: "RootCA"
   rootCAPlaceholder: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   rootCATip: "上游 HTTPS 服务器使用自签名或私有 CA 证书时，粘贴 PEM 格式根证书。留空使用系统信任链。"
+  tlsFingerprint: "上游 TLS 指纹"
 
 
   locationTitle: "路径映射与负载均衡"
@@ -1420,6 +1421,19 @@ webvpn:
   valProxyRequired: "必须选择关联的泛域名 HTTP 站点"
   valTargetUrlRequired: "目标真实地址不能为空"
   valTargetUrlInvalid: "必须是以 http:// 或 https:// 开头的合法完整 URL"
+  tlsFingerprint: "上游 TLS 指纹"
+
+tlsFingerprint:
+  inheritBase: "跟随基础域（默认）"
+  nativeDefault: "原生 Go TLS（默认）"
+  mirror: "镜像客户端 TLS（推荐，两段一致）"
+  chrome: "Chrome 浏览器指纹"
+  firefox: "Firefox 浏览器指纹"
+  safari: "Safari 浏览器指纹"
+  edge: "Edge 浏览器指纹"
+  ios: "iOS Safari 指纹"
+  randomized: "随机化 TLS 指纹"
+  off: "关闭（原生 Go TLS）"
 
 webvpnBase:
   title: "基座"
@@ -1473,6 +1487,8 @@ webvpnBase:
   fallbackLogin: "重定向至认证中心登录页"
   fallbackLoginShort: "重定向登录"
   fallbackHint: "当外部请求的子域名未在站点列表中注册或已被停用时的安全防护策略。"
+  tlsFingerprint: "上游 TLS 指纹"
+  tlsFingerprintHint: "解决浏览器→代理与代理→上游两段 TLS 特征不一致问题。推荐「镜像客户端 TLS」：自动捕获浏览器真实 ClientHello（版本、加密套件、扩展、曲线与 ALPN）并在回源握手时复现；前端为纯 HTTP 时按 User-Agent 自动匹配对应浏览器指纹。"
   siteCount: "站点数"
   status: "启用"
   statusEnabled: "启用"

@@ -32,9 +32,10 @@ type httpProxyHandler struct {
 	ProxyHeaders string `json:"proxy_headers"`
 	Compress     bool   `json:"compress"`
 	Rules        string `json:"rules"`
-	RealIp       string    `json:"real_ip"`
-	RootCA       string    `json:"root_ca"`
-	TunnelType   string    `json:"tunnel_type"`
+	RealIp         string    `json:"real_ip"`
+	RootCA         string    `json:"root_ca"`
+	TLSFingerprint string    `json:"tls_fingerprint"`
+	TunnelType     string    `json:"tunnel_type"`
 	TunnelId     string `json:"tunnel_id"`
 	TunnelToken  string `json:"tunnel_token"`
 	DNSResolver  string `json:"dns_resolver"`
@@ -53,6 +54,16 @@ func (h *httpProxyHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 		if h.Port == "" {
 			h.Port = "80"
 		}
+
+		normFP, ok := models.NormalizeTLSFingerprint(h.TLSFingerprint)
+		if !ok {
+			g.AbortWithStatusJSON(http.StatusOK, gin.H{
+				"code":    1,
+				"message": "不支持的上游 TLS 指纹策略",
+			})
+			return false
+		}
+		h.TLSFingerprint = normFP
 
 		// Check upstream servers duplicate targets in each proxy_pass location
 		if h.LocationJSON != "" {
@@ -130,9 +141,10 @@ func (h *httpProxyHandler) List(c *gin.Context) {
 			ProxyHeaders: item.ProxyHeaders,
 			Compress:     item.Compress,
 			Rules:        item.Rules,
-			RealIp:       item.RealIp,
-			RootCA:       item.RootCA,
-			TunnelType:   item.TunnelType,
+			RealIp:         item.RealIp,
+			RootCA:         item.RootCA,
+			TLSFingerprint: item.TLSFingerprint,
+			TunnelType:     item.TunnelType,
 			TunnelId:     item.TunnelId,
 			TunnelToken:  item.TunnelToken,
 			DNSResolver:  item.DNSResolver,

@@ -65,6 +65,7 @@ function getDefaultFormInline() {
     tunnel_id: "",
     tunnel_token: "",
     tunnel_type: "",
+    tls_fingerprint: "",
     remark: ""
   };
 }
@@ -106,6 +107,7 @@ function getFormInlineFromRow(row: any) {
     tunnel_id: row?.TunnelId || row?.tunnel_id || "",
     tunnel_token: row?.TunnelToken || row?.tunnel_token || "",
     tunnel_type: row?.TunnelType || row?.tunnel_type || "",
+    tls_fingerprint: row?.TLSFingerprint ?? row?.tls_fingerprint ?? "",
     remark: row?.Remark || row?.remark || ""
   };
 }
@@ -161,6 +163,7 @@ async function handleSaveSubmit() {
           tunnel_id: formData.tunnel_id ? Number(formData.tunnel_id) : 0,
           tunnel_token: formData.tunnel_token || "",
           tunnel_type: formData.tunnel_type || "",
+          tls_fingerprint: formData.tls_fingerprint || "",
           remark: formData.remark
         };
 

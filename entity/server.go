@@ -170,11 +170,12 @@ type RootCAConfig struct {
 
 // HTTPBackend represents HTTP backend config
 type HTTPBackend struct {
-	RealIp      string         `json:"RealIp"`
-	RootCA      *RootCAConfig  `json:"RootCA,omitempty"`
-	Tunnel      *BackendTunnel `json:"Tunnel,omitempty"`
-	DNSResolver []string       `json:"DNSResolver,omitempty"`
-	Location    []HTTPLocation `json:"Location,omitempty"`
+	RealIp         string         `json:"RealIp"`
+	RootCA         *RootCAConfig  `json:"RootCA,omitempty"`
+	TLSFingerprint string         `json:"TLSFingerprint,omitempty"`
+	Tunnel         *BackendTunnel `json:"Tunnel,omitempty"`
+	DNSResolver    []string       `json:"DNSResolver,omitempty"`
+	Location       []HTTPLocation `json:"Location,omitempty"`
 }
 
 // HTTPConfig represents a single item in HTTP section

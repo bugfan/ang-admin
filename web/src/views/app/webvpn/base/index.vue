@@ -59,6 +59,7 @@ function getDefaultFormInline() {
     auth_id: null,
     rules: "[]",
     fallback: "404",
+    tls_fingerprint: "mirror",
     status: 1,
     site_count: 0,
     protected_site_count: 0,
@@ -79,6 +80,7 @@ function getFormInlineFromRow(row: any) {
     auth_id: row.auth_id || null,
     rules: row.Rules || row.rules || "[]",
     fallback: row.Fallback || row.fallback || "404",
+    tls_fingerprint: row.TLSFingerprint || row.tls_fingerprint || "mirror",
     status: row.Status ?? row.status ?? 1,
     site_count: Number(row.SiteCount ?? row.site_count ?? 0),
     protected_site_count: Number(row.ProtectedSiteCount ?? row.protected_site_count ?? 0),
@@ -138,6 +140,7 @@ async function handleSaveSubmit() {
           auth_id: formData.auth_id,
           rules: formData.rules || "[]",
           fallback: formData.fallback,
+          tls_fingerprint: formData.tls_fingerprint || "mirror",
           status: formData.status,
           remark: formData.remark
         };

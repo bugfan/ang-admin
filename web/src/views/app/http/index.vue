@@ -65,6 +65,8 @@ function getDefaultFormInline() {
     compress: false,
     rules: JSON.stringify([]),
     real_ip: "",
+    root_ca: "",
+    tls_fingerprint: "",
     tunnel_type: "",
     tunnel_id: "",
     tunnel_token: "",
@@ -106,6 +108,8 @@ function getFormInlineFromRow(row: any) {
     compress: row?.Compress ?? row?.compress ?? false,
     rules: row?.Rules ?? row?.rules ?? JSON.stringify([]),
     real_ip: row?.RealIp ?? row?.real_ip ?? "",
+    root_ca: row?.RootCA ?? row?.root_ca ?? "",
+    tls_fingerprint: row?.TLSFingerprint ?? row?.tls_fingerprint ?? "",
     tunnel_type: row?.TunnelType ?? row?.tunnel_type ?? "",
     tunnel_id: row?.TunnelId ?? row?.tunnel_id ?? "",
     tunnel_token: row?.TunnelToken ?? row?.tunnel_token ?? "",
@@ -241,6 +245,7 @@ function formatJSON(row: any) {
       Rule: rules,
       Backend: {
         RealIp: row.RealIp || row.real_ip || "",
+        TLSFingerprint: row.TLSFingerprint || row.tls_fingerprint || undefined,
         Tunnel: backendTunnel,
         DNSResolver: row.DNSResolver || row.dns_resolver || "dns1",
         Location: locations

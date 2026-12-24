@@ -446,11 +446,12 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 			},
 			Rule: ruleConfigs,
 			Backend: entity.HTTPBackend{
-				RealIp:      item.RealIp,
-				RootCA:      buildRootCAConfig(item.RootCA),
-				Tunnel:      backendTunnel,
-				DNSResolver: dnsResolver,
-				Location:    locations,
+				RealIp:         item.RealIp,
+				RootCA:         buildRootCAConfig(item.RootCA),
+				TLSFingerprint: item.TLSFingerprint,
+				Tunnel:         backendTunnel,
+				DNSResolver:    dnsResolver,
+				Location:       locations,
 			},
 		}
 	}
@@ -612,6 +613,7 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 				"replace":           replaceMap,
 				"disabled":          vs.Status != 1,
 				"tunnel":            tunnelConfig,
+				"tls_fingerprint":   vs.TLSFingerprint,
 			}
 		}
 
@@ -626,6 +628,11 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 		fallbackPolicy := dom.Fallback
 		if fallbackPolicy == "" {
 			fallbackPolicy = "404"
+		}
+
+		baseTLSFingerprint, ok := models.NormalizeTLSFingerprint(dom.TLSFingerprint)
+		if !ok || baseTLSFingerprint == "" {
+			baseTLSFingerprint = models.TLSFingerprintMirror
 		}
 
 		buildSubdomainWebvpnAction := func(authId int64) entity.RuleConfig {
@@ -645,13 +652,14 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 				Action: entity.ActionConfig{
 					Name: "subdomain_webvpn_action",
 					Config: map[string]interface{}{
-						"Sites":        vpnActionSites,
-						"LoginURL":     lURL,
-						"TokenName":    tokenName,
-						"CookieDomain": "." + rootDomain,
-						"Fallback":     fallbackPolicy,
-						"RootDomain":   rootDomain,
-						"PathPrefix":   models.DefaultWebvpnPathPrefix,
+						"Sites":          vpnActionSites,
+						"LoginURL":       lURL,
+						"TokenName":      tokenName,
+						"CookieDomain":   "." + rootDomain,
+						"Fallback":       fallbackPolicy,
+						"RootDomain":     rootDomain,
+						"PathPrefix":     models.DefaultWebvpnPathPrefix,
+						"TLSFingerprint": baseTLSFingerprint,
 					},
 				},
 			}
@@ -701,6 +709,7 @@ func buildHTTPMap(rulesMap map[string]models.Rule) map[string]entity.HTTPConfig 
 		}
 
 		defaultDummyBackend := entity.HTTPBackend{
+			TLSFingerprint: baseTLSFingerprint,
 			Location: []entity.HTTPLocation{
 				{
 					Path: "/",

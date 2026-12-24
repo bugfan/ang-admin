@@ -1,12 +1,51 @@
 package models
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 const (
 	WebvpnModeSubdomain     = "subdomain"
 	WebvpnModePath          = "path"
 	DefaultWebvpnPathPrefix = "/----/"
+
+	TLSFingerprintOff        = "off"
+	TLSFingerprintMirror     = "mirror"
+	TLSFingerprintChrome     = "chrome"
+	TLSFingerprintFirefox    = "firefox"
+	TLSFingerprintSafari     = "safari"
+	TLSFingerprintEdge       = "edge"
+	TLSFingerprintIOS        = "ios"
+	TLSFingerprintRandomized = "randomized"
 )
+
+// NormalizeTLSFingerprint validates and normalizes configured upstream TLS fingerprint modes.
+// Empty input returns ("", true) to indicate inherit/default.
+func NormalizeTLSFingerprint(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "":
+		return "", true
+	case "off", "none", "disabled", "golang", "default", "native":
+		return TLSFingerprintOff, true
+	case "mirror", "auto", "passthrough", "client":
+		return TLSFingerprintMirror, true
+	case "chrome":
+		return TLSFingerprintChrome, true
+	case "firefox":
+		return TLSFingerprintFirefox, true
+	case "safari":
+		return TLSFingerprintSafari, true
+	case "edge":
+		return TLSFingerprintEdge, true
+	case "ios":
+		return TLSFingerprintIOS, true
+	case "randomized", "random":
+		return TLSFingerprintRandomized, true
+	default:
+		return "", false
+	}
+}
 
 type WebvpnBase struct {
 	Id          int64     `xorm:"pk autoincr 'id'" json:"id"`
@@ -18,8 +57,9 @@ type WebvpnBase struct {
 	Certificate string    `xorm:"varchar(255) 'certificate'" json:"certificate"`                           // 关联证书
 	AuthId      int64     `xorm:"bigint default 0 'auth_id'" json:"auth_id"`                               // 绑定的认证中心 ID (关联 Auth 表)
 	Rules       string    `xorm:"text 'rules'" json:"rules"`                                               // 挂载的规则流水线 JSON，如 [{"type":"rule","id":"ip_limit"},{"type":"auth","id":1}]
-	Fallback    string    `xorm:"varchar(32) default '404' 'fallback'" json:"fallback"`                    // 未匹配兜底策略: "404" 或 "login"
-	Status      int       `xorm:"tinyint default 1 'status'" json:"status"`                                // 1: 启用, 0: 禁用
+	Fallback       string    `xorm:"varchar(32) default '404' 'fallback'" json:"fallback"`                       // 未匹配兜底策略: "404" 或 "login"
+	TLSFingerprint string    `xorm:"varchar(32) default 'mirror' 'tls_fingerprint'" json:"tls_fingerprint"`      // 上游 TLS 指纹策略: mirror(默认) | chrome | firefox | safari | edge | ios | randomized | off
+	Status         int       `xorm:"tinyint default 1 'status'" json:"status"`                                   // 1: 启用, 0: 禁用
 	Remark      string    `xorm:"varchar(255) 'remark'" json:"remark"`                                     // 备注
 	CreatedAt   time.Time `xorm:"created" json:"created_at"`
 	UpdatedAt   time.Time `xorm:"updated" json:"updated_at"`
@@ -56,7 +96,8 @@ type WebvpnSite struct {
 	TunnelId        int64     `xorm:"bigint 'tunnel_id'" json:"tunnel_id"`
 	TunnelToken     string    `xorm:"varchar(255) 'tunnel_token'" json:"tunnel_token"`
 	TunnelType      string    `xorm:"varchar(32) 'tunnel_type'" json:"tunnel_type"`
-	Status          int       `xorm:"tinyint default 1 'status'" json:"status"`                                // 1: 启用, 0: 禁用
+	TLSFingerprint  string    `xorm:"varchar(32) default '' 'tls_fingerprint'" json:"tls_fingerprint"`           // 上游 TLS 指纹覆盖: ""(跟随基础域) | mirror | chrome | firefox | safari | edge | ios | randomized | off
+	Status          int       `xorm:"tinyint default 1 'status'" json:"status"`                                  // 1: 启用, 0: 禁用
 	Remark          string    `xorm:"varchar(255) 'remark'" json:"remark"`                                     // 备注
 	CreatedAt       time.Time `xorm:"created" json:"created_at"`
 	UpdatedAt       time.Time `xorm:"updated" json:"updated_at"`

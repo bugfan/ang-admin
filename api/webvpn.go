@@ -33,9 +33,10 @@ type webvpnBaseHandler struct {
 	H2          bool      `json:"h2"`
 	Certificate string    `json:"certificate"`
 	AuthId      int64     `json:"auth_id"`
-	Rules       string    `json:"rules"`
-	Fallback    string    `json:"fallback"`
-	Status      int       `json:"status"`
+	Rules          string    `json:"rules"`
+	Fallback       string    `json:"fallback"`
+	TLSFingerprint string    `json:"tls_fingerprint"`
+	Status         int       `json:"status"`
 	Remark      string    `json:"remark"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
@@ -77,6 +78,19 @@ func (h *webvpnBaseHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 		if h.Fallback == "" && method == http.MethodPost {
 			h.Fallback = "404"
 		}
+
+		normFP, ok := models.NormalizeTLSFingerprint(h.TLSFingerprint)
+		if !ok {
+			g.AbortWithStatusJSON(http.StatusOK, gin.H{
+				"code":    1,
+				"message": "不支持的上游 TLS 指纹策略",
+			})
+			return false
+		}
+		if normFP == "" {
+			normFP = models.TLSFingerprintMirror
+		}
+		h.TLSFingerprint = normFP
 	}
 	return true
 }
@@ -162,6 +176,7 @@ type webvpnSiteHandler struct {
 	TunnelId        int64     `json:"tunnel_id"`
 	TunnelToken     string    `json:"tunnel_token"`
 	TunnelType      string    `json:"tunnel_type"`
+	TLSFingerprint  string    `json:"tls_fingerprint"`
 	Status          int       `json:"status"`
 	Remark          string    `json:"remark"`
 	CreatedAt       time.Time `json:"created_at"`
@@ -277,6 +292,16 @@ func (h *webvpnSiteHandler) Before(g *gin.Context, x *xorm.Engine) bool {
 		if h.Replace == "" && method == http.MethodPost {
 			h.Replace = "{}"
 		}
+
+		normFP, ok := models.NormalizeTLSFingerprint(h.TLSFingerprint)
+		if !ok {
+			g.AbortWithStatusJSON(http.StatusOK, gin.H{
+				"code":    1,
+				"message": "不支持的上游 TLS 指纹策略",
+			})
+			return false
+		}
+		h.TLSFingerprint = normFP
 	}
 	return true
 }

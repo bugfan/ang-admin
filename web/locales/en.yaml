@@ -936,6 +936,7 @@ http:
   rootCA: "RootCA"
   rootCAPlaceholder: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   rootCATip: "Paste the PEM root certificate when upstream uses a self-signed or private CA cert. Leave empty to use the system trust store."
+  tlsFingerprint: "Upstream TLS Fingerprint"
 
 
   locationTitle: "Path Mapping & Load Balancing"
@@ -1419,6 +1420,19 @@ webvpn:
   valProxyRequired: "Must select a wildcard HTTP site"
   valTargetUrlRequired: "Target upstream URL is required"
   valTargetUrlInvalid: "Must be a valid URL starting with http:// or https://"
+  tlsFingerprint: "Upstream TLS Fingerprint"
+
+tlsFingerprint:
+  inheritBase: "Inherit Base (Default)"
+  nativeDefault: "Native Go TLS (Default)"
+  mirror: "Mirror Client TLS (Recommended)"
+  chrome: "Chrome Browser Profile"
+  firefox: "Firefox Browser Profile"
+  safari: "Safari Browser Profile"
+  edge: "Edge Browser Profile"
+  ios: "iOS Safari Profile"
+  randomized: "Randomized TLS Profile"
+  off: "Off (Native Go TLS)"
 
 webvpnBase:
   title: "Base"
@@ -1472,6 +1486,8 @@ webvpnBase:
   fallbackLogin: "Redirect to Auth Portal login"
   fallbackLoginShort: "Redirect Login"
   fallbackHint: "Security policy when requested subdomain is not registered or disabled."
+  tlsFingerprint: "Upstream TLS Fingerprint"
+  tlsFingerprintHint: "Aligns TLS characteristics between Browser→Proxy and Proxy→Upstream. Recommended 'Mirror Client TLS' captures the browser's real ClientHello (version, cipher suites, extensions, curves, ALPN) and replays it upstream, falling back to a User-Agent-matched browser preset for plain HTTP frontends."
   siteCount: "Sites"
   status: "Status"
   statusEnabled: "Enabled"

@@ -722,6 +722,61 @@ const derivedInfo = computed(() => {
             </el-select>
           </el-form-item>
         </re-col>
+
+        <re-col :value="12" :xs="24">
+          <el-form-item
+            :label="t('webvpn.tlsFingerprint', '上游 TLS 指纹')"
+            prop="tls_fingerprint"
+          >
+            <el-select
+              v-model="newFormInline.tls_fingerprint"
+              class="w-full"
+              :placeholder="t('tlsFingerprint.inheritBase', '跟随基础域（默认）')"
+            >
+              <el-option
+                value=""
+                :label="t('tlsFingerprint.inheritBase', '跟随基础域（默认）')"
+              />
+              <el-option
+                value="mirror"
+                :label="
+                  t(
+                    'tlsFingerprint.mirror',
+                    '镜像客户端 TLS（推荐，两段一致）'
+                  )
+                "
+              />
+              <el-option
+                value="chrome"
+                :label="t('tlsFingerprint.chrome', 'Chrome 浏览器指纹')"
+              />
+              <el-option
+                value="firefox"
+                :label="t('tlsFingerprint.firefox', 'Firefox 浏览器指纹')"
+              />
+              <el-option
+                value="safari"
+                :label="t('tlsFingerprint.safari', 'Safari 浏览器指纹')"
+              />
+              <el-option
+                value="edge"
+                :label="t('tlsFingerprint.edge', 'Edge 浏览器指纹')"
+              />
+              <el-option
+                value="ios"
+                :label="t('tlsFingerprint.ios', 'iOS Safari 指纹')"
+              />
+              <el-option
+                value="randomized"
+                :label="t('tlsFingerprint.randomized', '随机化 TLS 指纹')"
+              />
+              <el-option
+                value="off"
+                :label="t('tlsFingerprint.off', '关闭（原生 Go TLS）')"
+              />
+            </el-select>
+          </el-form-item>
+        </re-col>
       </el-row>
     </el-card>
 

@@ -18,6 +18,7 @@ export type WebvpnBaseItem = {
   auth_id?: number | null;
   rules?: string;
   fallback?: string; // "404" | "login"
+  tls_fingerprint?: string;
   status?: number; // 1: enabled, 0: disabled
   remark?: string;
   root_base?: string;
@@ -106,6 +107,7 @@ export type WebvpnSiteItem = {
   tunnel_id?: number | string;
   tunnel_token?: string;
   tunnel_type?: string;
+  tls_fingerprint?: string;
   status?: number; // 1: enabled, 0: disabled
   full_access_url?: string;
   remark?: string;

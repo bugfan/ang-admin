@@ -16,6 +16,8 @@ export type HttpProxyItem = {
   compress?: boolean;
   rules?: string;
   real_ip?: string;
+  root_ca?: string;
+  tls_fingerprint?: string;
   tunnel_type?: string;
   tunnel_id?: string;
   tunnel_token?: string;

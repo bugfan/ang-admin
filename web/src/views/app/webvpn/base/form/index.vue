@@ -24,6 +24,7 @@ const props = withDefaults(defineProps<BaseFormProps>(), {
     auth_id: null,
     rules: "[]",
     fallback: "404",
+    tls_fingerprint: "mirror",
     status: 1,
     remark: ""
   })
@@ -662,6 +663,64 @@ defineExpose({ getRef, newFormInline });
                   t(
                     "webvpnBase.fallbackHint",
                     "当外部请求的子域名未在站点列表中注册或已被停用时的安全防护策略。"
+                  )
+                }}
+              </p>
+            </div>
+          </el-form-item>
+        </re-col>
+
+        <!-- 8. 上游 TLS 指纹策略 -->
+        <re-col :value="24">
+          <el-form-item
+            :label="t('webvpnBase.tlsFingerprint', '上游 TLS 指纹')"
+            prop="tls_fingerprint"
+          >
+            <div class="flex flex-col w-full">
+              <el-select v-model="newFormInline.tls_fingerprint" class="w-full">
+                <el-option
+                  value="mirror"
+                  :label="
+                    t(
+                      'tlsFingerprint.mirror',
+                      '镜像客户端 TLS（推荐，两段一致）'
+                    )
+                  "
+                />
+                <el-option
+                  value="chrome"
+                  :label="t('tlsFingerprint.chrome', 'Chrome 浏览器指纹')"
+                />
+                <el-option
+                  value="firefox"
+                  :label="t('tlsFingerprint.firefox', 'Firefox 浏览器指纹')"
+                />
+                <el-option
+                  value="safari"
+                  :label="t('tlsFingerprint.safari', 'Safari 浏览器指纹')"
+                />
+                <el-option
+                  value="edge"
+                  :label="t('tlsFingerprint.edge', 'Edge 浏览器指纹')"
+                />
+                <el-option
+                  value="ios"
+                  :label="t('tlsFingerprint.ios', 'iOS Safari 指纹')"
+                />
+                <el-option
+                  value="randomized"
+                  :label="t('tlsFingerprint.randomized', '随机化 TLS 指纹')"
+                />
+                <el-option
+                  value="off"
+                  :label="t('tlsFingerprint.off', '关闭（原生 Go TLS）')"
+                />
+              </el-select>
+              <p class="text-xs/relaxed text-gray-400 mt-2">
+                {{
+                  t(
+                    "webvpnBase.tlsFingerprintHint",
+                    "解决浏览器→代理与代理→上游两段 TLS 特征不一致问题。推荐「镜像客户端 TLS」：自动捕获浏览器真实 ClientHello（版本、加密套件、扩展、曲线与 ALPN）并在回源握手时复现；前端为纯 HTTP 时按 User-Agent 自动匹配对应浏览器指纹。"
                   )
                 }}
               </p>
